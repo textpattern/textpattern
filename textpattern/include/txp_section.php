@@ -804,7 +804,7 @@ function section_select_list()
 {
     global $txp_sections;
 
-    $val = get_pref('default_section');
+    $val = getDefaultSection();
     $vals = array();
 
     foreach ($txp_sections as $name => $row) {
