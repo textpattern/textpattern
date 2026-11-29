@@ -1,6 +1,6 @@
 Textpattern CMS Release Notes
 
-Changes in 4.9.3 (upcoming)
+Changes in 4.9.3 (30 Nov 2026)
 
 * Maintenance release with support for PHP 8.6, security enhancements and
   bug fixes.
