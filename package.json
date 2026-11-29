@@ -72,6 +72,7 @@
     "get-hive-admin-theme": "sh .github/get-hive-admin-theme.sh",
     "get-admin-themes": "sh .github/get-classic-admin-theme.sh && sh .github/get-hive-admin-theme.sh",
     "get-default-theme": "sh .github/get-default-theme.sh",
+    "sycn-multisite": "sh .github/txp-multisite-sync.sh",
     "txp-index": "php .github/txp-index.php",
     "txp-checksums": "php .github/txp-checksums.php",
     "txp-gitdist": "npm run txp-checksums && sh .github/txp-gitdist.sh"
