@@ -15,11 +15,9 @@ Please ensure that you have considered the following prior to reporting a securi
 * Ensure any vulnerability or issue is not due to a third party script, malfunctioning server, or insufficient security precautions.
 * Report any and all security vulnerabilities to us first. Do not publicly disclose information about potential security bugs.
 
-Please report vulnerabilities to:
+Please report vulnerabilities using GitHub vulnerability reporting:
 
-  security@textpattern.com
-
-A member of the team will triage your report. Please provide vulnerability details and steps to replicate it.
+  https://github.com/textpattern/textpattern/security
 
 Allow a reasonable amount of time for us to assess and investigate your report, along with time to correct the issue before sharing details publicly.
 
