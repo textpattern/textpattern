@@ -1,6 +1,6 @@
 Textpattern CMS Release Notes
 
-Changes in 4.9.3 (30 Nov 2026)
+Changes in Textpattern 4.9.3 (30 November 2026)
 
 * Maintenance release with support for PHP 8.6, security enhancements and
   bug fixes.
@@ -18,7 +18,7 @@ Changes in 4.9.3 (30 Nov 2026)
 * Vendors: DOMPurify 3.5.0.
 * Vendors: jQuery 3.8.0.
 
-Changes in 4.9.2 (2 Nov 2026)
+Changes in Textpattern 4.9.2 (2 November 2026)
 
 * Maintenance release with security enhancements, general improvements and
   bug fixes.
@@ -69,7 +69,7 @@ Changes in 4.9.2 (2 Nov 2026)
 * Vendors: Textile 4.1.6 (thanks, gocom).
 * Vendors: DOMPurify 3.4.17.
 
-Changes in 4.9.1 (14 Feb 2026)
+Changes in Textpattern 4.9.1 (14 February 2026)
 
 * Maintenance release with security enhancements, general improvements and
   bug fixes.
@@ -97,7 +97,7 @@ Changes in 4.9.1 (14 Feb 2026)
 * Added: (Article)Image thumbnails can output any supported format.
 * Vendors: jQuery UI 1.14.2.
 
-Changes in 4.9.0 (21 Dec 2025)
+Changes in Textpattern 4.9.0 (21 December 2025)
 
 * Feature release with support for PHP 8.5, MySQL 8.4, new functionality,
   security enhancements, improvements, and bug fixes.
@@ -173,8 +173,8 @@ Changes in 4.9.0 (21 Dec 2025)
 * Changed: Pending articles may be displayed on the site.
 * Changed: Theme page maximum size increased from 64KB to 16MB.
 * Changed: Allow content dates prior to 01-01-1970, and beyond 03:14:07 UTC
-  on 19 Jan 2038. Refer to Epochalypse/Year 2038 problem for info. Adjustments
-  for non-Gregorian (AD) dates are performed.
+  on 19 January 2038. Refer to Epochalypse/Year 2038 problem for info.
+  Adjustments for non-Gregorian (AD) dates are performed.
 * Changed: Display/edit 'modified' date on Files panel.
 * Changed: Refactored article Save panel (thanks jools-r, phiw13, and cara-tm).
 * Changed: File Edit panel has the ability to rename and delete files, and
@@ -244,7 +244,7 @@ Changes in 4.9.0 (21 Dec 2025)
 * Vendors: PrismJS 1.30.0.
 * Vendors: UglifyJS 3.19.3.
 
-Changes in 4.8.8 (24 Jan 2022)
+Changes in Textpattern 4.8.8 (24 January 2022)
 
 * Maintenance release with support for PHP 8.1, security enhancements, general
   improvements and bug fixes.
@@ -278,7 +278,7 @@ Changes in 4.8.8 (24 Jan 2022)
 * Developer: Export new article IDs on duplicate.
 * PrismJS 1.26.0.
 
-Changes in 4.8.7 (30 May 2021)
+Changes in Textpattern 4.8.7 (30 May 2021)
 
 * High priority maintenance release to address functionality and setup issues
   discovered after 4.8.6 release.
@@ -287,7 +287,7 @@ Changes in 4.8.7 (30 May 2021)
   installations.
 * Changed: Context check priority in tags.
 
-Changes in 4.8.6 (28 May 2021)
+Changes in Textpattern 4.8.6 (28 May 2021)
 
 * DO NOT USE IN PRODUCTION - issues discovered after release, use 4.8.7 instead.
 * Maintenance release with bug fixes.
@@ -324,7 +324,7 @@ Changes in 4.8.6 (28 May 2021)
 * Developer: Diagnostics panel callbacks diag>steps and diag_ui>level for
   custom plugin steps.
 
-Changes in 4.8.5 (29 Mar 2021)
+Changes in Textpattern 4.8.5 (29 March 2021)
 
 * Maintenance release including improvements for PHP 8.0 and bug fixes.
 * Changed: <txp:header /> attributes are unset by default. Ensure any 'name'
@@ -368,7 +368,7 @@ Changes in 4.8.5 (29 Mar 2021)
 * Developer: New txp.image>types callback.
 * PrismJS 1.23.0.
 
-Changes in 4.8.4 (29 Nov 2020)
+Changes in Textpattern 4.8.4 (29 November 2020)
 
 * Maintenance release including support for PHP 8.0 and bug fixes.
 * Fixed: Write panel JS error when override forms were switched off
@@ -385,7 +385,7 @@ Changes in 4.8.4 (29 Nov 2020)
   via arrow keys).
 * PrismJS 1.22.0.
 
-Changes in 4.8.3 (13 Sep 2020)
+Changes in Textpattern 4.8.3 (13 September 2020)
 
 * Fixed: A bug in 4.8.2 that can break some legacy plugins (thanks, Yiannis).
 * Fixed: Correctly label 'Allow commenter images in comments' pref.
@@ -399,7 +399,7 @@ Changes in 4.8.3 (13 Sep 2020)
 * Changed: Theme styles are now optional.
 * PrismJS 1.21.0.
 
-Changes in 4.8.2 (29 Jul 2020)
+Changes in Textpattern 4.8.2 (29 July 2020)
 
 * Fixed: <txp:if_yield> 'else' container returning 1 instead of contents
   (thanks, Vienuolis).
@@ -439,7 +439,7 @@ Changes in 4.8.2 (29 Jul 2020)
   and may be used as an EvalElse() replacement.
 * Developer: Add ability to filter strings in Lang->getPack() and extract().
 
-Changes in 4.8.1 (31 May 2020)
+Changes in Textpattern 4.8.1 (31 May 2020)
 
 * Changed: Improved pophelp for update check status on Diagnostics panel.
 * Changed: Tag builder includes new 4.8.x attributes where possible.
@@ -472,7 +472,7 @@ Changes in 4.8.1 (31 May 2020)
 * PrismJS 1.20.0.
 * jQuery File Upload 10.29.0.
 
-Changes in 4.8.0 (25 Feb 2020)
+Changes in Textpattern 4.8.0 (25 February 2020)
 
 * Changed: Minimum system requirements increased to PHP 5.5.
 * Changed: <txp:newer /> and <txp:older /> tags support pagination ranges.
@@ -569,7 +569,7 @@ Changes in 4.8.0 (25 Feb 2020)
 * PrismJS 1.19.0.
 * jQuery File Upload 10.8.0.
 
-Changes in 4.7.3 (25 Feb 2019)
+Changes in Textpattern 4.7.3 (25 February 2019)
 
 * Maintenance release with enhancements and bug fixes.
 * Fixed: 'Export to disk' checkbox state inconsistencies for new assets.
@@ -588,7 +588,7 @@ Changes in 4.7.3 (25 Feb 2019)
 * Textile 3.7.1. See https://github.com/textile/php-textile/releases/tag/v3.7.1
   for full list of changes in this release (thanks, gocom).
 
-Changes in 4.7.2 (20 Dec 2018)
+Changes in Textpattern 4.7.2 (20 December 2018)
 
 * Maintenance release with enhancements and bug fixes.
 * Fixed: A bug with <txp:link_to_[next|prev] /> tags in 'month' URL mode.
@@ -649,7 +649,7 @@ Changes in 4.7.2 (20 Dec 2018)
   for full list of changes in this release (thanks, gocom).
 * jQuery File Upload 9.28.0.
 
-Changes in 4.7.1 (26 Jun 2018)
+Changes in Textpattern 4.7.1 (26 June 2018)
 
 * Maintenance release with bug fixes.
 * Fixed: <txp:article /> and <txp:article_custom /> correctly parse their
@@ -670,12 +670,12 @@ Changes in 4.7.1 (26 Jun 2018)
 * PrismJS 1.15.0.
 * jQuery File Upload 9.22.0.
 
-Changes in 4.7.0 (15 May 2018)
+Changes in Textpattern 4.7.0 (15 May 2018)
 
 * In memory of Dean Cameron Allen, creator of Textpattern CMS.
 * Changed: Minimum system requirements increased to PHP 5.4.0.
-* Textpattern instances older than version 4.2.0 (released 17 Sep 2009) should
-  upgrade to version 4.2.0 before upgrading to version 4.7.0.
+* Textpattern instances older than version 4.2.0 (released 17 September 2009)
+  should upgrade to version 4.2.0 before upgrading to version 4.7.0.
 * Added: Support for website themes, markup stored within the database (accessed
   via the Themes panel) and available as flat file templates for easier version
   control, portability and installation (many many thanks, NicolasGraph).
@@ -816,7 +816,7 @@ Changes in 4.7.0 (15 May 2018)
 * PHPass 0.5.
 * jQuery File Upload 9.21.0.
 
-Changes in 4.6.2 (21 Oct 2016)
+Changes in Textpattern 4.6.2 (21 October 2016)
 
 * Maintenance release with bug fixes.
 * Fixed: More complete SQL trace on non-row-based queries.
@@ -829,7 +829,7 @@ Changes in 4.6.2 (21 Oct 2016)
 * Added: Support for printing of admin panels.
 * Added: Additional Latvian setup translations.
 
-Changes in 4.6.1 (05 Oct 2016)
+Changes in Textpattern 4.6.1 (05 October 2016)
 
 * Maintenance release with bug fixes.
 * Added: A modern interpretation of the 'Classic' admin theme.
@@ -854,7 +854,7 @@ Changes in 4.6.1 (05 Oct 2016)
 * jQuery UI 1.12.1.
 * zxcvbn 4.4.0.
 
-Changes in 4.6.0 (10 Sep 2016)
+Changes in Textpattern 4.6.0 (10 September 2016)
 
 * Textile v3.5.
 * Improved RTL language support.
@@ -962,7 +962,7 @@ Changes in 4.6.0 (10 Sep 2016)
 * jQuery 1.12.4.
 * jQuery UI 1.12.0.
 
-Changes in 4.5.7 (20 Sep 2014)
+Changes in Textpattern 4.5.7 (20 September 2014)
 
 * Maintenance release with bug fixes.
 * Textile v2.4.3 resolves PHP 5.5 compatibility issues.
@@ -989,11 +989,11 @@ Changes in 4.5.7 (20 Sep 2014)
 * Security: IXR fixes to prevent XML quadratic blowup attack.
 * Security: Prevent variable injection during setup and plugin preview step.
 
-Changes in 4.5.6
+Changes in Textpattern 4.5.6
 
 * Skipped due to broken update path for SVN users.
 
-Changes in 4.5.5 (04 Oct 2013)
+Changes in Textpattern 4.5.5 (04 October 2013)
 
 * Maintenance release with bug fixes, no security implications.
 * Fixed: Compatibility issues with PHP 5.5 in <txp:yield> and setup routines.
@@ -1004,11 +1004,11 @@ Changes in 4.5.5 (04 Oct 2013)
   allow re-defining keywords or constructs as variables).
 * jQuery 1.8.3.
 
-Changes in 4.5.4 (05 Dec 2012)
+Changes in Textpattern 4.5.4 (05 December 2012)
 
 * Corrects a packaging error in the 4.5.3 archives.
 
-Changes in 4.5.3 (04 Dec 2012)
+Changes in Textpattern 4.5.3 (04 December 2012)
 
 * Maintenance release with bug fixes, no security implications.
 * Fix <txp:link_to_prev>, <txp:link_to_next>, <txp:prev_title>, and
@@ -1018,7 +1018,7 @@ Changes in 4.5.3 (04 Dec 2012)
 * Developer: In http_accept_format(), discard MIME formats with a quality factor
   below 0.1.
 
-Changes in 4.5.2 (10 Oct 2012)
+Changes in Textpattern 4.5.2 (10 October 2012)
 
 * Maintenance release with bug fixes, no security implications.
 * Fix <txp:link_to_prev>, <txp:link_to_next>, <txp:prev_title>, and
@@ -1030,7 +1030,7 @@ Changes in 4.5.2 (10 Oct 2012)
   $rs['partials_meta'].
 * Developer: Escape '<script>' tags in script_js(). Use jQuery in dom_attach().
 
-Changes in 4.5.1 (12 Sep 2012)
+Changes in Textpattern 4.5.1 (12 September 2012)
 
 * Maintenance release with bug fixes, no security implications.
 * Default front-side template: Remove duplicate search input field.
@@ -1045,7 +1045,7 @@ Changes in 4.5.1 (12 Sep 2012)
   'discuss_deleted', 'file_deleted', 'forms_deleted', 'thumbnail_deleted',
   'links_deleted', 'articles_deleted', 'page_deleted', 'sections_deleted'.
 
-Changes in 4.5.0 (27 Aug 2012)
+Changes in Textpattern 4.5.0 (27 August 2012)
 
 * Minimum system requirement: PHP 5.2.
 * Modern default site theme (responsive, HTML5, CSS3).
@@ -1127,7 +1127,7 @@ Changes in 4.5.0 (27 Aug 2012)
 * Bug and security fixes.
 * jQuery 1.7.2.
 
-Changes in 4.4.1 (18 Jun 2011)
+Changes in Textpattern 4.4.1 (18 June 2011)
 
 * Security: Add admin-side CSRF protection measures. Updates are highly
   recommended. Thanks, Neal Poole.
@@ -1140,7 +1140,7 @@ Changes in 4.4.1 (18 Jun 2011)
 * phpass 0.4 / genuine.
 * jQuery 1.6.1.
 
-Changes in 4.4.0 (26 Mar 2011)
+Changes in Textpattern 4.4.0 (26 March 2011)
 
 * Security: Fix several vulnerabilities. Updates are *absolutely* recommended
   for sites running any older version. Thanks, Neal Poole.
@@ -1165,7 +1165,7 @@ Changes in 4.4.0 (26 Mar 2011)
   Persistent hash values in database are incompatible with previous versions.
 * jQuery 1.5.1.
 
-Changes in 4.3.0 (04 Nov 2010)
+Changes in Textpattern 4.3.0 (04 November 2010)
 
 * Security: Fixed two XSS vulnerabilities (thanks Jorge Hoya and High-Tech
   Bridge). Updates are recommended.
@@ -1220,7 +1220,7 @@ Changes in 4.3.0 (04 Nov 2010)
 * jQuery 1.4.3.
 * Incutio XML-RPC Library 1.7.4.
 
-Changes in 4.2.0 (17 Sep 2009)
+Changes in Textpattern 4.2.0 (17 September 2009)
 
 * Feature: Extendable admin-side themes. 'Classic' and 'Remora' theme contained
   in the core package.
@@ -1269,12 +1269,12 @@ Changes in 4.2.0 (17 Sep 2009)
   tab. @see https://github.com/textpattern/textpattern-plugin-template.
 * jQuery 1.3.2.
 
-Changes in 4.1.0
+Changes in Textpattern 4.1.0
 
 * Version 4.1.0 was assigned to the experimental "crockery" branch and never
   officially released.
 
-Changes in 4.0.8 (23 Jan 2009)
+Changes in Textpattern 4.0.8 (23 January 2009)
 
 * Fixed: Current section/category is overwritten in <txp:section_list> and
   <txp:category_list> (container or form mode).
@@ -1297,7 +1297,7 @@ Changes in 4.0.8 (23 Jan 2009)
   returns FALSE.
 * Developer: set_pref() accepts an optional "position" parameter.
 
-Changes in 4.0.7 (28 Nov 2008)
+Changes in Textpattern 4.0.7 (28 November 2008)
 
 * Parser: full nesting support, allowing unlimited nesting of identical tags.
 * Parser: attribute values are parsed when enclosed in single quotes.
@@ -1375,7 +1375,7 @@ Changes in 4.0.7 (28 Nov 2008)
 * jQuery 1.2.6.
 * Ability to connect to the MySQL server through SSL.
 
-Changes in 4.0.6 (02 Feb 2008)
+Changes in Textpattern 4.0.6 (02 February 2008)
 
 * Security: add missing escape in SQL query (admin side).
 * Security: safer use of txp_login cookie + nonce (note: users are logged out
@@ -1440,7 +1440,7 @@ Changes in 4.0.6 (02 Feb 2008)
 * Enable separate search section for messy URL mode.
 * Many, many minor improvements.
 
-Changes in 4.0.5 (01 Jul 2007)
+Changes in Textpattern 4.0.5 (01 July 2007)
 
 * Fixed security issue on public-side (XSS) (thanks zarathu).
 * Fixed path disclosure issue (thanks zarathu).
@@ -1481,7 +1481,7 @@ Changes in 4.0.5 (01 Jul 2007)
   part.
 * Many, many minor improvements.
 
-Changes in 4.0.4 (17 Oct 2006)
+Changes in Textpattern 4.0.4 (17 October 2006)
 
 * RSS 2.0 support.
 * RSS and Atom feed fixes and improvements.
@@ -1538,7 +1538,7 @@ Changes in 4.0.4 (17 Oct 2006)
   (mary).
 * Many minor bugfixes.
 
-Changes in 4.0.3 (29 Dec 2005)
+Changes in Textpattern 4.0.3 (29 December 2005)
 
 * Fixed 2 potential security holes(detected in internal code review). Update is
   recommended.
@@ -1574,7 +1574,7 @@ Changes in 4.0.3 (29 Dec 2005)
 * Add extra info to the tag trace (SQL queries, conditional tag results, page
   template and form names).
 
-Changes in 4.0.2 (01 Nov 2005)
+Changes in Textpattern 4.0.2 (01 November 2005)
 
 * Fix a bug in 404 handling on some fastcgi servers.
 * Fix a bug that prevented file_download_list from working properly.
@@ -1649,7 +1649,7 @@ Changes in 4.0.2 (01 Nov 2005)
 * Textile: stop footnote links from clashing in article lists.
 * Added fi_FI locale support.
 
-Changes in 4.0.1 (06 Sep 2005)
+Changes in Textpattern 4.0.1 (06 September 2005)
 
 * Fixed some serious security issues. Updates are strongly recommended.
 * Fixed textile problems (missing block-elements in some cases; notextile;
