@@ -5,10 +5,12 @@ Changes in 5.0.0 (upcoming)
 * Vendors: jQuery 4.1.0.
 * Vendors: jQuery Migrate 4.0.2.
 
-Changes in 4.9.3 (upcoming)
+Changes in 4.9.3 (30 Nov 2026)
 
 * Maintenance release with support for PHP 8.6, security enhancements and
   bug fixes.
+* Security: Resolved 2x cross-site scripting (XSS) vulnerabilities in Sections
+  panel (thanks, Immanuel Tikhonov).
 * Security: Vendor libraries include security updates.
 * Fixed: Single <txp:output_form /> tag regression in 4.9.2.
 * Fixed: Concurrent users token regression in 4.9.2 (thanks, giz).

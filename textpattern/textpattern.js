@@ -602,12 +602,14 @@ function sendAsyncEvent(data, fn, format) {
 
     if (typeof(data) === 'string' && data.length > 0) {
         // Got serialized data.
-        data = data + '&' + $.param({app_mode: 'async'});
+        data = data + '&' + $.param({app_mode: 'async', _txp_token: textpattern._txp_token});
     } else if (data instanceof FormData) {
         formdata = true;
         data.append('app_mode', 'async');
+        data.append('_txp_token', textpattern._txp_token);
     } else {
         data.app_mode = 'async';
+        data._txp_token = textpattern._txp_token;
     }
 
     return formdata ? $.ajax({
@@ -2167,10 +2169,10 @@ textpattern.Route.add('article', function () {
         data.push({
             name: 'app_mode',
             value: 'async'
-        },/*{
+        },{
             name: '_txp_token',
             value: textpattern._txp_token
-        },*/{
+        },{
             name: 'preview',
             value: $field
         },{

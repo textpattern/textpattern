@@ -1774,7 +1774,6 @@ function asyncHref($item, $parms, $atts = '')
         'step'       => $step,
         'thing'      => '',
         'property'   => '',
-        '_txp_token' => form_token(),
     ), $parms);
 
     $class = $parms['step'].' async';
