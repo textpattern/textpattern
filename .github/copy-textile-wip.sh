@@ -1,17 +1,7 @@
 #!/bin/sh
 
-URL="https://codeload.github.com";
 AUTHOR="textile";
 REPO="php-textile";
 EXTRACT="textpattern/vendors/Netcarver/Textile";
 
-
-TAG="master";
-if [ ! -z "$1" ]; then
-    TAG="$1";
-fi
-
-echo "Get repo: $REPO :: $TAG";
-echo "-------------------------------------------------------------------------------";
-rm -rf $EXTRACT/*.php;
-curl $URL/$AUTHOR/$REPO/tar.gz/$TAG | tar xz --strip=4 --directory=$EXTRACT $REPO-*/src/Netcarver/Textile
+curl https://api.github.com/repos/"$AUTHOR"/"$REPO"/releases/latest | grep "tarball_url" | cut -d : -f 2,3 | tr -d \","[:blank:]" | curl | tar xz --strip=4 --directory=$EXTRACT $REPO-*/src/Netcarver/Textile
