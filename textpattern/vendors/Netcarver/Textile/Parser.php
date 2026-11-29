@@ -384,7 +384,7 @@ class Parser
      *
      * @var string
      */
-    protected $ver = '4.1.6';
+    protected $ver = '4.1.13-dev';
 
     /**
      * Regular expression snippets.
@@ -1980,7 +1980,6 @@ class Parser
         }
 
         $text = $this->retrieve($text);
-        $text = $this->replaceGlyphs($text);
         $text = $this->retrieveTags($text);
         $text = $this->retrieveURLs($text);
 
@@ -2204,36 +2203,13 @@ class Parser
             $this->glyph_replace[] = $this->symbols['quote_double_open'];
         }
 
+        // 3+ uppercase acronym symbol template
         if ($this->symbols['acronym'] === null) {
             if ($this->getDocumentType() === 'html5') {
-                $acronym = '<abbr title="{title}">{content}</abbr>';
+                $this->symbols['acronym'] = '<abbr title="{title}">{content}</abbr>';
             } else {
-                $acronym = '<acronym title="{title}">{content}</acronym>';
+                $this->symbols['acronym'] = '<acronym title="{title}">{content}</acronym>';
             }
-        } else {
-            $acronym = $this->symbols['acronym'];
-        }
-
-        // 3+ uppercase acronym
-        if ($acronym !== false) {
-            $this->glyph_search[] = '/\b(['.$this->regex_snippets['abr'].']['.
-                $this->regex_snippets['acr'].']{2,})\b(?:[(]([^)]*)[)])/'.$this->regex_snippets['mod'];
-            $this->glyph_replace[] = $this->replaceMarkers((string) $acronym, array(
-                'title' => '$2',
-                'content' => '$1',
-            ));
-        }
-
-        // 3+ uppercase
-        if ($this->symbols['caps'] !== false) {
-            $this->glyph_search[] = '/('.$this->regex_snippets['space'].'|^|[>(;-])'.
-                '(['.$this->regex_snippets['abr'].']{3,})'.
-                '(['.$this->regex_snippets['nab'].']*)(?='.
-                $this->regex_snippets['space'].'|'.$pnc.'|<|$)'.
-                '(?=[^">]*?(<|$))/'.$this->regex_snippets['mod'];
-            $this->glyph_replace[] = $this->replaceMarkers('$1'.$this->symbols['caps'].'$3', array(
-                'content' => $this->uid.':glyph:$2',
-            ));
         }
 
         // Ellipsis
@@ -3158,7 +3134,10 @@ class Parser
     protected function doTagBr($tag, $in)
     {
         return (string)preg_replace_callback(
-            '@<(?P<tag>'.preg_quote($tag).')(?P<atts>[^>]*?)>(?P<content>.*)(?P<closetag></\1>)@s',
+            '@<(?P<tag>'.preg_quote($tag).')'.
+            '(?P<atts>\s+[^>]*?|)>'.
+            '(?P<content>(?:(?!</\1>|<\1(?:\s+[^>]*?|)>).)*?)'.
+            '(?P<closetag></\1>)@s',
             array($this, 'fBr'),
             $in
         );
@@ -3173,7 +3152,10 @@ class Parser
     protected function doPBr($in)
     {
         return (string)preg_replace_callback(
-            '@<(?P<tag>p|h[1-6])(?P<atts>[^>]*?)>(?P<content>.*)(?P<closetag></\1>)@s',
+            '@<(?P<tag>p|h[1-6])'.
+            '(?P<atts>\s+[^>]*?|)>'.
+            '(?P<content>(?:(?!</\1>|<\1(?:\s+[^>]*?|)>).)*?)'.
+            '(?P<closetag></\1>)@s',
             array($this, 'fPBr'),
             $in
         );
@@ -3627,11 +3609,11 @@ class Parser
                 $text = (string)preg_replace_callback(
                     "/
                     (?P<before>^|(?<=[\s>$pnct\(])|[{[])
-                    (?P<tag>$tag)(?!$tag)
+                    (?P<tag>$tag)(?!$tag|{$this->regex_snippets['space']})
                     (?P<atts>{$this->cls})
                     (?!$tag)
                     (?::(?P<cite>\S+[^$tag]{$this->regex_snippets['space']}))?
-                    (?P<content>[^{$this->regex_snippets['space']}$tag]+|\S.*?[^\s$tag\n])
+                    (?P<content>(?:(?!$tag{$this->regex_snippets['space']}|{$tag}[}\]]).)+)
                     (?P<end>[$pnct]*)
                     $tag
                     (?P<after>$|[\[\]}<]|(?=[$pnct]{1,2}[^0-9]|\s|\)))
@@ -4283,13 +4265,28 @@ class Parser
         $title = isset($m['title']) ? $m['title'] : '';
         $m = array();
 
-        $pop = $tight = '';
+        $preUrl = $pop = $tight = '';
         $counts = array(
             '[' => null,
             ']' => substr_count($url, ']'), # We need to know how many closing square brackets we have
             '(' => null,
             ')' => null,
         );
+
+        // Split off leading IPv6 address, excluding the included brackets from the balance check.
+        if ($counts[']']
+            && 1 === preg_match(
+                '#^(?P<preUrl>(?:[^:\#?]+:)?//(?:[^:@]+(?::[^:@]+)?@)?\[[0-9:a-f]+\](?::[0-9]+)?)#'.
+                $this->regex_snippets['mod'],
+                $url,
+                $m
+            )
+        ) {
+            $preUrl = $m['preUrl'];
+            $url = substr($url, strlen($preUrl));
+            $counts[']'] = substr_count($url, ']');
+            $m = array();
+        }
 
         // Look for footnotes or other square-bracket delimieted stuff at the end of the url...
         // eg. "text":url][otherstuff... will have "[otherstuff" popped back out.
@@ -4316,6 +4313,12 @@ class Parser
             $m = array();
         }
 
+        $urlLength = strlen($url);
+
+        // Whether the link is wrapped in brackets.
+        $bracketed = 1 === preg_match('/\[$/', $pre)
+            && 1 === preg_match('/\][!?:.,<\-+_*]*$/', $url);
+
         // Does this need to be mb_ enabled? We are only searching for text in the ASCII charset anyway
         // Create an array of (possibly) multi-byte characters.
         // This is going to allow us to pop off any non-matched or nonsense chars from the url
@@ -4334,20 +4337,34 @@ class Parser
                 case '!':
                 case '?':
                 case ':':
-                case ';':
                 case '.':
                 case ',':
+                case '<':
                     $pop = $c . $pop;
                     $popped = true;
                     break;
+                case '-':
+                case '+':
+                case '_':
+                case '*':
+                    if ($bracketed || $urlLength < 2) {
+                        $url_chars[] = $c;
+                    } else {
+                        $pop = $c . $pop;
+                        $popped = true;
+                    }
 
+                    break;
                 case '>':
+                case ';':
                     $urlLeft = implode('', $url_chars);
+                    $popped = true;
 
-                    if (preg_match('@(?P<tag><\/[a-z]+)$@', $urlLeft, $m)) {
+                    if (preg_match('@(?P<tag>(?:<|&lt;)/?[^\s<>&/]+/?|&lt|&gt)$@', $urlLeft, $m)) {
                         $url_chars = str_split(substr($urlLeft, 0, strlen($m['tag']) * -1));
                         $pop = $m['tag'] . $c . $pop;
-                        $popped = true;
+                    } else {
+                        $pop = $c . $pop;
                     }
 
                     break;
@@ -4399,7 +4416,7 @@ class Parser
             $first = false;
         } while ($popped);
 
-        $url = implode('', $url_chars);
+        $url = $preUrl . implode('', $url_chars);
         $uri_parts = array();
         $this->parseURI($url, $uri_parts);
 
@@ -4951,6 +4968,10 @@ class Parser
     {
         $m = $this->getSpecialOptions($m);
 
+        if ($this->isRestrictedModeEnabled()) {
+            $m['content'] = str_replace('"', '&quot;', $m['content']);
+        }
+
         return $m['before'].$this->shelve($m['content']).$m['after'];
     }
 
@@ -5093,7 +5114,9 @@ class Parser
                     $line = str_replace(array('<', '>'), array('&lt;', '&gt;'), (string)$line);
                 }
 
-                $line = preg_replace($this->glyph_search, $this->glyph_replace, $line);
+                $line = (string) preg_replace($this->glyph_search, $this->glyph_replace, $line);
+                $line = $this->acronyms($line);
+                $line = $this->caps($line);
             }
 
             $glyph_out[] = $line;
@@ -5103,17 +5126,85 @@ class Parser
     }
 
     /**
-     * Replaces glyph references in the given input.
+     * Replaces acronym instances.
      *
-     * This method removes temporary glyph: instances
-     * from the input.
+     * Wraps uppercase acronym instances in the acronym symbol template.
      *
-     * @param  string $text The input
-     * @return string Processed input
+     * @param string $line
+     * @return string
+     * @since 4.1.11
      */
-    protected function replaceGlyphs($text)
+    protected function acronyms($line)
     {
-        return str_replace($this->uid.':glyph:', '', $text);
+        if ($this->symbols['acronym'] !== false) {
+            $line = (string) preg_replace_callback(
+                '/\b(['.$this->regex_snippets['abr'].']['.
+                $this->regex_snippets['acr'].']{2,})\b(?:[(]([^)]*)[)])/'.$this->regex_snippets['mod'],
+                array($this, 'fAcronym'),
+                $line
+            );
+        }
+
+        return $line;
+    }
+
+    /**
+     * Formats matched acronym instance.
+     *
+     * @param array<int, string> $m Capture groups
+     * @return string
+     * @since 4.1.11
+     */
+    protected function fAcronym($m)
+    {
+        $replacement = $this->replaceMarkers((string) $this->symbols['acronym'], array(
+            'title' => $this->encodeQuotes($m[2]),
+            'content' => $this->glyphs($m[1]),
+        ));
+
+        return $this->shelve($replacement);
+    }
+
+    /**
+     * Replaces three uppercase letter instances.
+     *
+     * Wraps uppercase acronym instances in the caps symbol template.
+     *
+     * @param string $line
+     * @return string
+     * @since 4.1.11
+     */
+    protected function caps($line)
+    {
+        if ($this->symbols['caps'] !== false) {
+            $line = (string) preg_replace_callback(
+                '/('.$this->regex_snippets['space'].'|^|[>(;-])'.
+                '(['.$this->regex_snippets['abr'].']{3,})'.
+                '(['.$this->regex_snippets['nab'].']*)(?='.
+                $this->regex_snippets['space'].'|[[:punct:]]|<|$)'.
+                '/'.$this->regex_snippets['mod'],
+                array($this, 'fCaps'),
+                $line
+            );
+        }
+
+        return $line;
+    }
+
+    /**
+     * Formats matched three uppercase letter instance.
+     *
+     * @param array<int, string> $m Capture groups
+     * @return string
+     * @since 4.1.11
+     */
+    protected function fCaps($m)
+    {
+        $replacement = $this->replaceMarkers((string) $this->symbols['caps'], array(
+            'content' => $m[2],
+        ));
+
+        return $this->shelve($m[1] . $replacement . $m[3]);
     }
 
     /**
@@ -5210,14 +5301,31 @@ class Parser
             '>' => '&gt;',
         );
 
+        $str = str_replace(array_keys($a), $a, $str);
+
         if ($quotes) {
-            $a = $a + array(
-                "'" => '&#39;', // Numeric, as in htmlspecialchars
-                '"' => '&quot;',
-            );
+            $str = $this->encodeQuotes($str);
         }
 
-        return str_replace(array_keys($a), $a, $str);
+        return $str;
+    }
+
+    /**
+     * Converts quotes into HTML entities.
+     *
+     * @param string $str The string to encode
+     * @return string Encoded string
+     * @see Parser::encodeHTML()
+     * @since 4.1.11
+     */
+    protected function encodeQuotes($str)
+    {
+        $quotes = array(
+            "'" => '&#39;',
+            '"' => '&quot;',
+        );
+
+        return str_replace(array_keys($quotes), $quotes, $str);
     }
 
     /**

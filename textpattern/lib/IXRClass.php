@@ -74,10 +74,10 @@ class IXR_Value {
         if ($this->data === true || $this->data === false) {
             return 'boolean';
         }
-        if (is_integer($this->data)) {
+        if (is_int($this->data)) {
             return 'int';
         }
-        if (is_double($this->data)) {
+        if (is_float($this->data)) {
             return 'double';
         }
 
@@ -257,7 +257,6 @@ class IXR_Message
                 break;
             }
         } while (true);
-        xml_parser_free($this->_parser);
 
         // Grab the error messages, if any
         if ($this->messageType == 'fault') {

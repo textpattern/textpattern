@@ -29,7 +29,7 @@
  * Textpattern version.
  */
 
-$thisversion = '4.9.2';
+$thisversion = '4.9.3';
 
 /**
  * Development environment?

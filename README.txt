@@ -1,4 +1,4 @@
-Textpattern CMS 4.9.2
+Textpattern CMS 4.9.3
 
 Released under the GNU General Public License.
 See LICENSE.txt for terms and conditions.

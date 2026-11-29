@@ -27,15 +27,15 @@ Ensure the server meets or exceeds the [system requirements](https://textpattern
 
 ## Download Textpattern
 
-The current production release is version 4.9.2. It can be downloaded from the Textpattern website or GitHub in .zip, .tar.gz, and .tar.xz varieties.
+The current production release is version 4.9.3. It can be downloaded from the Textpattern website or GitHub in .zip, .tar.gz, and .tar.xz varieties.
 
 If you want to use the multi-site functionality in Textpattern, get the .tar.gz or .tar.xz archive.
 
 |        |  textpattern.com  | GitHub |
 |--------|:-------:|:-----:|
-| .zip   | [Download](https://textpattern.com/file_download/130/textpattern-4.9.2.zip) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.2/textpattern-4.9.2.zip) |
-| .tar.gz | [Download](https://textpattern.com/file_download/131/textpattern-4.9.2.tar.gz) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.2/textpattern-4.9.2.tar.gz) |
-| .tar.xz | [Download](https://textpattern.com/file_download/132/textpattern-4.9.2.tar.xz) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.2/textpattern-4.9.2.tar.xz) |
+| .zip   | [Download](https://textpattern.com/file_download/133/textpattern-4.9.3.zip) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.zip) |
+| .tar.gz | [Download](https://textpattern.com/file_download/134/textpattern-4.9.3.tar.gz) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.tar.gz) |
+| .tar.xz | [Download](https://textpattern.com/file_download/135/textpattern-4.9.3.tar.xz) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.tar.xz) |
 
 
 ## Install Textpattern
@@ -97,11 +97,7 @@ If you use GitHub for Textpattern-related development please consider adding som
 
 Thank you to our [GitHub sponsors](https://github.com/sponsors/textpattern). Your continued support is greatly appreciated!
 
-We are grateful to [DigitalOcean](https://www.digitalocean.com/?utm_source=opensource&utm_campaign=textpattern), [BrowserStack](https://www.browserstack.com) and [1Password](https://1password.com) for their kind considerations in supporting Textpattern CMS development by way of web hosting infrastructure (DigitalOcean), cross-browser testing platform (BrowserStack) and secure password management (1Password). Thank you!
-
-This project is supported by:
-
-<a href="https://www.digitalocean.com/?utm_source=opensource&utm_campaign=textpattern"><img src="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_blue.svg" width="201px"></a>
+We are grateful to [Instatus](https://instatus.com), [BrowserStack](https://www.browserstack.com) and [1Password](https://1password.com) for their kind considerations in supporting Textpattern CMS development by way of uptime monitoring & incident management (Instatus), cross-browser testing platform (BrowserStack) and secure password management (1Password). Thank you!
 
 ## Legal
 
