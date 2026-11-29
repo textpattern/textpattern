@@ -1532,7 +1532,6 @@ function article_partial_actions($rs)
     hInput('sLastMod', $rs['sLastMod']) .
     hInput('AuthorID', $rs['AuthorID']) .
     hInput('LastModID', $rs['LastModID']) . n .
-    hInput('_txp_token', form_token()) . n .
     $push_button .
     graf(article_partial_article_clone($rs) . article_partial_article_view($rs), array('class' => 'txp-actions')) . n .
     '</div>';
