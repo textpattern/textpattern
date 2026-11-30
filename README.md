@@ -23,13 +23,15 @@
 
 Textpattern is installed to a web server with PHP and MySQL.
 
-Ensure the server meets or exceeds the [system requirements](https://textpattern.com/system-requirements) before you continue.
+We recommend running Textpattern on platforms with active vendor support. We also maintain a minimum system requirements list for situations where that isn't viable.
+
+Ensure the server meets or exceeds the [system requirements](https://textpattern.com/system-requirements) before continuing.
 
 ## Download Textpattern
 
-The current production release is version 4.9.3. It can be downloaded from the Textpattern website or GitHub in .zip, .tar.gz, and .tar.xz varieties.
+The current production release is version 4.9.3. It can be downloaded from the GitHub the Textpattern website in .zip, .tar.gz, and .tar.xz varieties.
 
-If you want to use the multi-site functionality in Textpattern, get the .tar.gz or .tar.xz archive.
+To use Textpattern's multi-site functionality, get the .tar.gz or .tar.xz archive.
 
 |        | GitHub | textpattern.com |
 |--------|:-------:|:-----:|
@@ -39,33 +41,27 @@ If you want to use the multi-site functionality in Textpattern, get the .tar.gz 
 
 ## Install Textpattern
 
-Please see [README.txt](https://github.com/textpattern/textpattern/blob/main/README.txt) for details on installing Textpattern.
+Refer to [README.txt](https://github.com/textpattern/textpattern/blob/main/README.txt) for details on installing Textpattern.
 
 ## Upgrade Textpattern
 
-Please see [UPGRADE.txt](https://github.com/textpattern/textpattern/blob/main/UPGRADE.txt) for details on upgrading Textpattern.
+Refer to [UPGRADE.txt](https://github.com/textpattern/textpattern/blob/main/UPGRADE.txt) for details on upgrading Textpattern.
 
 ## Help and Support
 
-The [Textpattern support forum](https://forum.textpattern.com) is home to a friendly and helpful community of Textpattern users and experts. Textpattern also has a social network presence on [Mastodon](https://textpattern.com/mastodon) and [X](https://textpattern.com/x).
+The [Textpattern support forum](https://forum.textpattern.com) is home to a friendly and helpful community of Textpattern users and experts.
 
 ## Development
 
-The development snapshot can be obtained from the [Textpattern repository on GitHub](https://github.com/textpattern/textpattern).
+Development code can be obtained from the [Textpattern repository on GitHub](https://github.com/textpattern/textpattern).
 
 ### Anticipated changes to future system requirements
 
-As a development version approaches release, minimum and recommended system requirements are confirmed and the production release system requirements is updated accordingly.
-
-The following table outlines anticipated forthcoming changes to system requirements. It takes into account vendor support, security considerations, overall performance and other factors. Note that minimum and/or recommended versions listed may change multiple times during the development process.
+Minimum and recommended system requirements are subject to change during development cycles, and may change multiple times. The following table outlines anticipated forthcoming changes. It factors vendor support, security considerations, overall performance and other considerations.
 
 #### Textpattern development versions
 
-We are targeting Textpattern 5 as the next major release. Refer to the following table for anticipated changes to system requirements for Textpattern 5.
-
-We generally recommend running Textpattern on platforms with active vendor support where possible, though we also maintain a minimum system requirements list for situations where that isn't viable.
-
-Note that versions listed may change multiple times during the development process.
+Textpattern 5 is the next major release. Refer to the following table for anticipated changes to system requirements for Textpattern 5.
 
 |        |  Minimum  | Recommended |
 |--------|:-------:|:-----:|
@@ -76,11 +72,11 @@ Note that versions listed may change multiple times during the development proce
 
 ## Contributing
 
-Please refer to the [contributing documentation](https://github.com/textpattern/textpattern/blob/dev/CONTRIBUTING.md) for more details of Textpattern development.
+Refer to the [contributing documentation](https://github.com/textpattern/textpattern/blob/dev/CONTRIBUTING.md) for more details of Textpattern development.
 
 ## Additional development tools
 
-Please refer to the [additional development tools](https://github.com/textpattern/textpattern/blob/dev/DEVTOOLS.md) document.
+Refer to the [additional development tools](https://github.com/textpattern/textpattern/blob/dev/DEVTOOLS.md) document.
 
 ## GitHub topic tags
 
@@ -96,7 +92,7 @@ If you use GitHub for Textpattern-related development please consider adding som
 
 Thank you to our [GitHub sponsors](https://github.com/sponsors/textpattern). Your continued support is greatly appreciated!
 
-We are grateful to [Instatus](https://instatus.com), [BrowserStack](https://www.browserstack.com) and [1Password](https://1password.com) for their kind considerations in supporting Textpattern CMS development by way of uptime monitoring & incident management (Instatus), cross-browser testing platform (BrowserStack) and secure password management (1Password). Thank you!
+We are grateful to [Instatus](https://instatus.com), [BrowserStack](https://www.browserstack.com) and [1Password](https://1password.com) for their kind considerations in supporting Textpattern CMS development. Thank you!
 
 ## Legal
 
