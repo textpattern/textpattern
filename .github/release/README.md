@@ -105,10 +105,10 @@ Beta | Leave `$txp_is_dev` at `true`.
 
 ### Step 6: Update checksums
 
-Run `checksums.php` and point it at the `textpattern` directory inside your working branch (not the root):
+Run `txp-checksums.php` and point it at the `textpattern` directory inside your working branch (not the root):
 
 ```php
-php /path/to/release/checksums.php /path/to/working-branch-repo/textpattern all
+php /path/to/txp-checksums.php /path/to/working-branch-repo/textpattern all
 ```
 
 Commit with message of the format `Checksums for x.y.z`.
