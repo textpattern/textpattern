@@ -31,12 +31,11 @@ The current production release is version 4.9.3. It can be downloaded from the T
 
 If you want to use the multi-site functionality in Textpattern, get the .tar.gz or .tar.xz archive.
 
-|        |  textpattern.com  | GitHub |
+|        | GitHub | textpattern.com |
 |--------|:-------:|:-----:|
-| .zip   | [Download](https://textpattern.com/file_download/133/textpattern-4.9.3.zip) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.zip) |
-| .tar.gz | [Download](https://textpattern.com/file_download/134/textpattern-4.9.3.tar.gz) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.tar.gz) |
-| .tar.xz | [Download](https://textpattern.com/file_download/135/textpattern-4.9.3.tar.xz) | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.tar.xz) |
-
+| .zip   | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.zip) | [Download](https://textpattern.com/file_download/133/textpattern-4.9.3.zip) |
+| .tar.gz | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.tar.gz) | [Download](https://textpattern.com/file_download/134/textpattern-4.9.3.tar.gz) |
+| .tar.xz | [Download](https://github.com/textpattern/textpattern/releases/download/4.9.3/textpattern-4.9.3.tar.xz) | [Download](https://textpattern.com/file_download/135/textpattern-4.9.3.tar.xz) |
 
 ## Install Textpattern
 
