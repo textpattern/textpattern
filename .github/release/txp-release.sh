@@ -64,6 +64,7 @@ rm textpattern-$VER/package.json
 rm textpattern-$VER/phpcs.xml
 rm textpattern-$VER/README.md
 rm textpattern-$VER/SECURITY.md
+rm textpattern-$VER/textpattern/lang/README.txt
 rm -rf textpattern-$VER/.github
 find . -name '.gitignore' -type f -delete
 find . -name '.DS_Store' -type f -delete
@@ -79,13 +80,13 @@ rm textpattern-$VER/textpattern/vendors/phpmailer/phpmailer/composer.json
 # Build .tar.gz.
 echo -e "\n"
 echo '== Building textpattern-'"$VER"'.tar.gz in '"$DESTDIR"'.'
-tar cf - -C "$DESTDIR" textpattern-"$VER" | gzip -c9 -q > textpattern-"$VER".tar.gz \
+tar -c --no-xattr --no-mac-metadata -f - -C "$DESTDIR" textpattern-"$VER" | gzip -c9 -q > textpattern-"$VER".tar.gz \
 && echo ' - Built textpattern-'"$VER"'.tar.gz ('$(wc -c textpattern-"$VER".tar.gz | awk '{print $1}' | xargs -I {} echo "scale=4; {}/1024^2" | bc | xargs printf "%.2f")'MB).'
 
 # Build .tar.xz.
 echo -e "\n"
 echo '== Building textpattern-'"$VER"'.tar.xz in '"$DESTDIR"'.'
-tar cf - -C "$DESTDIR" textpattern-"$VER" | xz -9e -z -q > textpattern-"$VER".tar.xz \
+tar -c --no-xattr --no-mac-metadata -f - -C "$DESTDIR" textpattern-"$VER" | xz -9e -z -q > textpattern-"$VER".tar.xz \
 && echo ' - Built textpattern-'"$VER"'.tar.xz ('$(wc -c textpattern-"$VER".tar.xz | awk '{print $1}' | xargs -I {} echo "scale=4; {}/1024^2" | bc | xargs printf "%.2f")'MB).'
 
 # Build .zip.
