@@ -53,6 +53,7 @@ rm textpattern-$VER.zip
 rm textpattern-$VER.tar.gz.SHA256SUM
 rm textpattern-$VER.tar.xz.SHA256SUM
 rm textpattern-$VER.zip.SHA256SUM
+rm textpattern-$VER/.editorconfig
 rm textpattern-$VER/.gitattributes
 rm textpattern-$VER/.phpstorm.meta.php
 rm textpattern-$VER/CODE_OF_CONDUCT.md
