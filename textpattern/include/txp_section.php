@@ -196,19 +196,21 @@ function sec_section_list($message = '', $update = false)
         $createBlock[] =
             n . tag(
                 sLink('section', 'section_edit', gTxt('create_section'), 'txp-button') .
-                n . tag_start('form', array(
-                    'class'  => 'async',
-                    'id'     => 'default_section_form',
-                    'name'   => 'default_section_form',
-                    'method' => 'post',
-                    'action' => 'index.php',
-                )) .
-                tag(gTxt('default_write_section'), 'label', array('for' => 'default_section')) .
-                popHelp('section_default') .
-                section_select_list() .
-                eInput('section') .
-                sInput('section_set_default') .
-                n . tag_end('form'),
+                (count($txp_sections) > 1
+                    ? n . tag_start('form', array(
+                            'class'  => 'async',
+                            'id'     => 'default_section_form',
+                            'name'   => 'default_section_form',
+                            'method' => 'post',
+                            'action' => 'index.php',
+                        )) .
+                        tag(gTxt('default_write_section'), 'label', array('for' => 'default_section')) .
+                        popHelp('section_default') .
+                        section_select_list() .
+                        eInput('section') .
+                        sInput('section_set_default') .
+                        n . tag_end('form')
+                    : ''),
                 'div', array('class' => 'txp-control-panel')
             );
     }
@@ -716,9 +718,13 @@ function section_save()
     }
 
     if ($ok) {
-        if ($name != $lower_name && $lower_name == get_pref('default_section')) {
+        // Update Default Publish Section pref if its name has changed OR there are now
+        // only 2 sections (default plus one other).
+        if (($name != $lower_name && $lower_name == get_pref('default_section'))
+            || ($name !== 'default' && safe_count('txp_section', '1') == 2)) {
             set_pref('default_section', $name, 'section', PREF_HIDDEN);
         }
+
         update_lastmod('section_saved', compact('name', 'title', 'section_page', 'css', 'description', 'on_frontpage', 'in_rss', 'searchable', 'permlink_mode'));
         Txp::get('Textpattern\Skin\Skin')->setEditing($safe_skin);
     }
@@ -726,7 +732,7 @@ function section_save()
     if ($ok) {
         sec_section_list(gTxt(($safe_old_name ? 'section_updated' : 'section_created'), array('{name}' => $name)), true);
     } else {
-        sec_section_list(array(gTxt('section_save_failed'), E_ERROR));
+        sec_section_list(array(gTxt('section_save_failed'), E_ERROR), true);
     }
 }
 
@@ -850,7 +856,7 @@ function section_delete()
         $message = array(($message ? $message . n : '') . gTxt('section_delete_failure', array('{name}' => join(', ', $sectionsNotDeleted))), $severity);
     }
 
-    sec_section_list($message);
+    sec_section_list($message, true);
 }
 
 /**
