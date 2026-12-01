@@ -37,11 +37,12 @@ Some versions of macOS do not include `xz` by default. `xz` for macOS can be obt
 
 ### Step 0: Ensure everything is up-to-date
 
-On [textpattern/textpattern](https://github.com/textpattern/textpattern/), update `HISTORY.txt` with final added / changed / fixed release notes, but *do not set the release date*. Merge to other branch(es) where appropriate, ensure all branches (i.e. `main`, `dev`, and any feature branches) are up-to-date where appropriate:
+On [textpattern/textpattern](https://github.com/textpattern/textpattern/), update `HISTORY.txt` with final added / changed / fixed release notes, but *do not set the release date*. Merge to other branch(es) where appropriate, ensure all branches (i.e. `main`, `dev`, and any feature branches) are up-to-date where appropriate, and that no local changes have been made (i.e. git diff returns clean):
 
 ```bash
 git checkout branch-name
 git pull
+git diff
 ```
 
 ### Step 1: Create release branch based on feature branch
@@ -265,13 +266,6 @@ You might have to use `-D` switch if the branch deletion complains it's 'unmerge
 git push origin --delete release-x.y.z
 ```
 
-If you've just released a feature branch (i.e. patch, not minor/major dev release) then there will be the old `vx.y.z` branch on your local and remote servers. Once you're absolutely sure that the merge back to dev from `release-x.y.z` has completed and pushed to the server successfully, you can remove your local and remote `vx.y.z` branches:
-
-```bash
-git branch -d vx.y.z
-git push origin --delete vx.y.z
-```
-
 ### Step 20: Update `textpattern.com` web server configuration
 
 * note: only for production releases, ping @petecooper if you're stuck.
@@ -295,7 +289,7 @@ Check downloads for the following:
 
 ### Step 21: Tell everyone
 
-Post announcements and gratitude to blog / forum / Twitter / relevant social media. See `announcements.md` for more details.
+Post announcements and gratitude to blog / forum / relevant social media. See `announce.md` for more details.
 
 ### Step 22: Update links to latest version in docs, etc
 
