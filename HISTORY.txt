@@ -2,8 +2,7 @@ Textpattern CMS Release Notes
 
 Changes in Textpattern 4.9.4 (upcoming)
 
-* Vendors: DOMPurify 3.5.0.
-
+* Vendors: DOMPurify 3.5.1.
 
 Changes in Textpattern 4.9.3 (30 November 2026)
 
