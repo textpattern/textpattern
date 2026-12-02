@@ -5,6 +5,10 @@ Changes in 5.0.0 (upcoming)
 * Vendors: jQuery 4.1.0.
 * Vendors: jQuery Migrate 4.0.2.
 
+Changes in Textpattern 4.9.4 (upcoming)
+
+* Vendors: DOMPurify 3.5.1.
+
 Changes in 4.9.3 (30 Nov 2026)
 
 * Maintenance release with support for PHP 8.6, security enhancements and
