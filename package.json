@@ -22,7 +22,9 @@
     "url": "https://github.com/textpattern/textpattern/issues"
   },
   "devDependencies": {
-    "eslint": "10.15.0",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
     "phplint": "2.0.5",
     "rimraf": "6.1.4",
     "uglify-js": "3.19.3"
@@ -33,28 +35,6 @@
     "jquery": "3.8.0",
     "jquery-ui": "1.14.2",
     "prismjs": "1.30.0"
-  },
-  "eslintConfig": {
-    "extends": "eslint:recommended",
-    "parserOptions": {
-      "ecmaVersion": 6,
-      "ecmaFeatures": {
-        "impliedStrict": true
-      }
-    },
-    "rules": {
-      "no-cond-assign": 0,
-      "no-console": 0,
-      "no-extra-boolean-cast": 1,
-      "no-redeclare": 1,
-      "no-undef": 0,
-      "no-unused-vars": 0,
-      "no-useless-escape": 0,
-      "quotes": [
-        2,
-        "single"
-      ]
-    }
   },
   "scripts": {
     "copy:blueimp-file-upload": "uglifyjs -c -m -o textpattern/vendors/blueimp/fileupload/jquery.fileupload.js node_modules/blueimp-file-upload/js/jquery.fileupload.js",
