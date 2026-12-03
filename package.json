@@ -72,10 +72,9 @@
     "get-hive-admin-theme": "sh .github/txp-assets/get-hive-admin-theme.sh",
     "get-admin-themes": "sh .github/txp-assets/get-classic-admin-theme.sh && sh .github/txp-assets/get-hive-admin-theme.sh",
     "get-default-theme": "sh .github/txp-assets/get-default-theme.sh",
-    "sync-multisite": "sh .github/txp-sync-multisite.sh",
+    "sync-multisite": "sh .github/txp-release/txp-sync-multisite.sh",
     "txp-index": "php .github/txp-index.php",
-    "txp-checksums": "php .github/txp-checksums.php",
-    "txp-gitdist": "npm run txp-checksums && sh .github/txp-gitdist.sh"
+    "txp-checksums": "php .github/txp-release/txp-checksums.php"
   },
   "license": "GPL-2.0"
 }
