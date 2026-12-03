@@ -6,7 +6,7 @@ We welcome reports from security researchers and organisations.
 
 Before proceeding, please read and understand the following:
 
-https://textpattern.com/weblog/security-considerations-and-user-privileges-in-textpattern
+  https://textpattern.com/weblog/security-considerations-and-user-privileges-in-textpattern
 
 Please ensure that you have considered the following prior to reporting a security issue:
 
