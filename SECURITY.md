@@ -25,11 +25,12 @@ We welcome reports from researchers on production-ready code and work-in-progres
 
 The following table outlines Textpattern's production-ready branches, and other work-in-progress branches:
 
-| Branch Name            | CVE Eligibility | Code Status | Comments                        |
-| :--------------------- | :-------------- | :---------- | :------------------------------ |
-| `4.9.x`                | Yes             | Production  | –                               |
-| `main `                | Yes             | Production  | Snapshot of most recent release |
-| `dev` & other branches | No              | Development | –                               |
+| Branch Name    | CVE Eligibility | Code Status | Comments                                 |
+| :------------- | :-------------- | :---------- | :--------------------------------------- |
+| `4.9.x`        | Yes             | Production  | Textpattern CMS 4.9                      |
+| `main `        | Yes             | Production  | Most recent Textpattern release snapshot |
+| `dev`          | No              | Development | Textpattern CMS 5.0 work-in-progress     |
+| Other branches | No              | Development | –                                        |
 
 ## Reporting a Vulnerability
 
