@@ -27,22 +27,8 @@ if (!defined('TXP_UPDATE')) {
 
 // The following two alterations fix an issue with Txp 4.9.2 and 4.9.3 where
 // the update files weren't run because of missing $dbupdate array entries.
-// These changes are copied from _to_4.9.2.php and _to_4.9.3.php verbatim.
-// ** START 4.9.2 and 4.9.3 fix **
-
-// Drop plugins code digest.
-$cols = getThings("DESCRIBE `" . PFX . "txp_plugin`");
-
-if (in_array('code_md5', $cols)) {
-    safe_alter('txp_plugin', 'DROP code_md5');
-}
-
-// Remove the bogus README.txt file that was accidentally included in the 4.9.2 release.
-if (file_exists($bogus = txpath . DS . 'lang' . DS . 'README.txt')) {
-    unlink($bogus);
-}
-
-// ** END 4.9.2 and 4.9.3 fix **
+include_once '_to_4.9.2.php';
+include_once '_to_4.9.3.php';
 
 // Remove the bogus duplicate lang string from the 'tag' area.
 safe_delete('txp_lang', "name = 'no_sections_available' AND event = 'tag'");
