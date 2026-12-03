@@ -17,6 +17,20 @@ We are a open-source project run by volunteers. We do not offer monetary rewards
 
 Security reports should be free of charge and voluntary on your part.
 
+## Production and Development Code
+
+We typically maintain multiple branches of code, often with different grades of readiness. One or more of these branches may be work-in-process development code, which is not intended for production use.
+
+We welcome reports from researchers on production-ready code and work-in-progress code. We use the MITRE Corporation's definition for CVEs as a basis for CVE eligibility, and accordingly we encourage CVE applications for confirmed vulnerabilities in production-ready code.
+
+The following table outlines Textpattern's production-ready branches, and other work-in-progress branches:
+
+| Code Status | Branch Name                        | CVE Eligibility |
+| :---------- | :--------------------------------- | :-------------- |
+| Production  | `4.9.x`                            | Yes             |
+| Production  | `main `                            | Yes             |
+| Development | All other branches including `dev` | No              |
+
 ## Reporting a Vulnerability
 
 We follow Full Disclosure Policy (RFPolicy) v2.0, and expect you to in return. The policy can be found here:
