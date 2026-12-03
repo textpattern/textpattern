@@ -61,7 +61,7 @@ rm textpattern-$VER/composer.json
 rm textpattern-$VER/composer.lock
 rm textpattern-$VER/CONTRIBUTING.md
 rm textpattern-$VER/DEVTOOLS.md
-rm textpattern-$VER/eslint.config.*
+rm textpattern-$VER/eslint.config.mjs
 rm textpattern-$VER/package.json
 rm textpattern-$VER/phpcs.xml
 rm textpattern-$VER/README.md
