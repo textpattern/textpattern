@@ -19,30 +19,32 @@
 # * along with Textpattern. If not, see <https://www.gnu.org/licenses/>.
 # */
 
+cd "$(dirname "$0")"
+
 # Multisite admin root
 cp -f \
-../textpattern/textpattern.js \
-../sites/site1/admin/textpattern.js
+../../textpattern/textpattern.js \
+../../sites/site1/admin/textpattern.js
 
 # Multisite admin plugins
 cp -f \
-../textpattern/plugins/.htaccess-dist \
-../sites/site1/admin/plugins/.htaccess-dist
+../../textpattern/plugins/.htaccess-dist \
+../../sites/site1/admin/plugins/.htaccess-dist
 
 # Multisite public root
 cp -f \
-../.htaccess \
-../sites/site1/public/.htaccess
+../../.htaccess \
+../../sites/site1/public/.htaccess
 cp -f \
-../css.php \
-../sites/site1/public/css.php
+../../css.php \
+../../sites/site1/public/css.php
 
 # Multisite files
 cp -f \
-../files/.htaccess \
-../sites/site1/public/files/.htaccess
+../../files/.htaccess \
+../../sites/site1/public/files/.htaccess
 
 # Multisite themes
 cp -f \
-../themes/.htaccess \
-../sites/site1/public/themes/.htaccess
+../../themes/.htaccess \
+../../sites/site1/public/themes/.htaccess
