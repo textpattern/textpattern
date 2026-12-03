@@ -25,11 +25,11 @@ We welcome reports from researchers on production-ready code and work-in-progres
 
 The following table outlines Textpattern's production-ready branches, and other work-in-progress branches:
 
-| Branch Name            | CVE Eligibility | Comments                        | Code Status |
-| :--------------------- | :-------------- | :------------------------------ | :---------- |
-| `4.9.x`                | Yes             | –                               | Production  |
-| `main `                | Yes             | Snapshot of most recent release | Production  |
-| `dev` & other branches | No              | –                               | Development |
+| Branch Name            | CVE Eligibility | Code Status | Comments                        |
+| :--------------------- | :-------------- | :---------- | :------------------------------ |
+| `4.9.x`                | Yes             | Production  | –                               |
+| `main `                | Yes             | Production  | Snapshot of most recent release |
+| `dev` & other branches | No              | Development | –                               |
 
 ## Reporting a Vulnerability
 
