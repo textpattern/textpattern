@@ -1,5 +1,3 @@
-/* eslint-env jquery */
-
 /*
  * Textpattern Content Management System
  * https://textpattern.com/
@@ -868,14 +866,14 @@ textpattern.Relay.register('txpConsoleLog.ConsoleAPI', function (event, data) {
         },
         handle = function(html, xhr) {
             if (typeof html === 'string') {
-                const download = xhr ? xhr.getResponseHeader("Content-Disposition") : null;
+                const download = xhr ? xhr.getResponseHeader('Content-Disposition') : null;
 
                 if (download && download.match(/^\s*attachment\b/i)) {
                     // Create a new Blob object using the response data
                     var blob = new Blob([html]/*, {type: 'text/html'}*/);
                     //Create a DOMString representing the blob and point a link element towards it
                     let url = window.URL.createObjectURL(blob);
-                    let a = document.createElement("a");
+                    let a = document.createElement('a');
                     const filename = download.match(/\bfilename\*?\s*=\s*([^;]+)/);
                     a.href = url;
                     a.download = filename ? filename[1].trim().replaceAll(/["']/g, '') : 'download.txt';
@@ -2045,7 +2043,7 @@ textpattern.Route.add('article, list', function () {
                 option.selected = fields.indexOf(option.value) !== -1;
             });
             metaSelect.disabled =  (select.value === '');
-            metaSelect.dispatchEvent(new Event("change"));
+            metaSelect.dispatchEvent(new Event('change'));
         }
     }, true);
 });
@@ -2195,7 +2193,7 @@ textpattern.Route.add('article', function () {
         buttons: [
             {
               text: textpattern.gTxt('update'),
-              icon: "ui-icon-refresh",
+              icon: 'ui-icon-refresh',
               click: function() {
                 $('#article_partial_article_preview').trigger('click');
               }
@@ -2269,7 +2267,7 @@ textpattern.Route.add('article', function () {
                 const message = textpattern.gTxt('found_unsafe', {
                     '{tags}': ntags, '{elements}': DOMPurify.removed.length
                 });
-                textpattern.Console.addMessage([message, 2], "preview");
+                textpattern.Console.addMessage([message, 2], 'preview');
             }
         }
 
@@ -2332,7 +2330,7 @@ textpattern.Route.add('article', function () {
 
         pane.classList.remove('disabled');
         $pane.dialog('open');
-        textpattern.Console.clear().announce("preview");
+        textpattern.Console.clear().announce('preview');
     });
 
     DOMPurify.addHook('uponSanitizeElement', function (currentNode, hookEvent, config) {
@@ -2475,7 +2473,7 @@ textpattern.Route.add('file.file_edit', function () {
             oldext = oldarray.length <= 1 ? '' : oldarray.pop().toLowerCase(),
             newext = newarray.length <= 1 ? '' : newarray.pop().toLowerCase();
 
-            return newext == oldext || confirm(newname + ' => ' + oldname + "\n\n" + textpattern.gTxt('are_you_sure'));
+            return newext == oldext || confirm(newname + ' => ' + oldname + '\n\n' + textpattern.gTxt('are_you_sure'));
     }
 
     $(document).on('fileuploadsubmit', 'form.txp-upload-form.async', function (e, data) {
@@ -2860,7 +2858,7 @@ textpattern.Route.add('', function () {
         if (e.shiftKey && e.key == ' ') { //Shift+Space pressed
             e.preventDefault();
             if (document.execCommand) {
-                document.execCommand("insertText", false, '\t');
+                document.execCommand('insertText', false, '\t');
             } else {
                 const textarea = e.target;
                 textarea.setRangeText('\t', textarea.selectionStart, textarea.selectionStart, 'end');
@@ -2868,7 +2866,7 @@ textpattern.Route.add('', function () {
         }
     }).on('input', '[maxlength]', function() {
         if (!$(this).tooltip('instance')) {
-            $(this).tooltip({items: '[maxLength]', position: { my: "right-6.25% bottom+25%", at: "right top" }});
+            $(this).tooltip({items: '[maxLength]', position: { my: 'right-6.25% bottom+25%', at: 'right top' }});
         }
 
         if (this.value.length >= 0.8*this.maxLength) {
@@ -2904,7 +2902,7 @@ textpattern.Route.add('', function () {
         let off = on.siblings().not('.toggle-option');
 
         if (block.length) {
-            if (off.prop("checked")) {
+            if (off.prop('checked')) {
                 block.hide();
             } else {
                 block.show();
