@@ -2,6 +2,7 @@ Textpattern CMS Release Notes
 
 Changes in Textpattern 4.9.4 (upcoming)
 
+* Changed: Usability improvements when no publishable sections exist.
 * Vendors: DOMPurify 3.5.1.
 
 Changes in Textpattern 4.9.3 (30 November 2026)
