@@ -481,7 +481,7 @@ function article_preview($field = false)
 
 function article_edit($message = '', $concurrent = false, $refresh_partials = false)
 {
-    global $vars, $txp_user, $prefs, $step, $app_mode, $txpnow;
+    global $vars, $txp_user, $prefs, $step, $app_mode, $txpnow, $txp_sections;
 
     extract($prefs);
 
@@ -849,6 +849,14 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
     echo n . pluggable_ui('article_ui', 'pane_header', $pane_header, $rs);
 
     echo n . '<div role="region" id="main_content">';
+
+    if (count($txp_sections) === 1) {
+        echo graf(
+            span(null, array('class' => 'ui-icon ui-icon-alert')) . ' ' .
+            gTxt('no_sections_available'),
+            array('class' => 'alert-block warning')
+        );
+    }
 
     echo n . '<div class="text" id="pane-text">' . $partials['title']['html'],
         $partials['author']['html'],

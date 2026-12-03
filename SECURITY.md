@@ -1,19 +1,40 @@
-# Security Policy
+# Textpattern CMS Security Policy
 
-## Reporting a Vulnerability
+We welcome reports from security researchers and organisations.
 
-We welcome reports from security researchers and organisations. Before proceeding, please read and understand the following:
+## Considerations
+
+Before proceeding, please read and understand the following:
 
   https://textpattern.com/weblog/security-considerations-and-user-privileges-in-textpattern
-
-We follow Full Disclosure Policy (RFPolicy) v2.0, and expect you to in return. The policy can be found here:
-
-  https://wiretrip.net/rfp/policy.html
 
 Please ensure that you have considered the following prior to reporting a security issue:
 
 * Ensure any vulnerability or issue is not due to a third party script, malfunctioning server, or insufficient security precautions.
 * Report any and all security vulnerabilities to us first. Do not publicly disclose information about potential security bugs.
+
+We are a open-source project run by volunteers. We do not offer monetary rewards or provide 'bug bounties' for discovering and/or reporting security issues. Security reports should be free of charge and voluntary on your part.
+
+## Production and Development Code
+
+We typically maintain multiple branches of code, often with different grades of readiness. One or more of these branches may be work-in-process development code, which is not intended for production use.
+
+We welcome reports from researchers on production-ready code and work-in-progress code. We use the MITRE Corporation's definition for CVEs as a basis for CVE eligibility, and accordingly we encourage CVE applications for confirmed vulnerabilities in production-ready code.
+
+The following table outlines Textpattern's production-ready branches, and other work-in-progress branches:
+
+| Branch Name    | CVE Eligibility | Code Status | Comments                                 |
+| :------------- | :-------------- | :---------- | :--------------------------------------- |
+| `4.9.x`        | Yes             | Production  | Textpattern CMS 4.9                      |
+| `main `        | Yes             | Production  | Most recent Textpattern release snapshot |
+| `dev`          | No              | Development | Textpattern CMS 5.0 work-in-progress     |
+| Other branches | No              | Development | –                                        |
+
+## Reporting a Vulnerability
+
+We follow Full Disclosure Policy (RFPolicy) v2.0, and expect you to in return. The policy can be found here:
+
+  https://wiretrip.net/rfp/policy.html
 
 Please report vulnerabilities using GitHub vulnerability reporting:
 
@@ -21,8 +42,6 @@ Please report vulnerabilities using GitHub vulnerability reporting:
 
 Allow a reasonable amount of time for us to assess and investigate your report, along with time to correct the issue before sharing details publicly.
 
-We are a free, open-source project run by volunteers. We do not offer monetary rewards or provide ‘bug bounties’ for discovering and/or reporting security issues.
+We encourage co-ordinated disclosure. This will typically happen at the time of a Textpattern release. The release may include additional security fixes and involve co-ordination between additional researchers.
 
-Security reports should be free of charge and voluntary on your part.
-
-Thank you for your understanding.
+Thank you for your understanding, and thank you for your interest in Textpattern.
