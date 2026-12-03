@@ -87,6 +87,8 @@ These are usually done in advance of release by updating the admin-theme repos (
 
 Ensure the contents of `textpattern/setup` directory is completely in sync with the `textpattern/update` scripts. Most of this is handled automatically but any per-user prefs or values injected from the setup process may need to be added manually.
 
+Of particular note: ensure that ALL `_to_x.y.z.php` files in the update/ directory have a corresponding entry in the `update/_update.php` array (`$dbupdates` near the top of the file). Without that, an update file won't run.
+
 Verify that multi-site files such as `.htaccess`, `.htaccess-dist` and `css.php` are up-to-date with their root counterparts.
 
 ### Step 4: Commit history and versions
