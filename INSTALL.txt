@@ -23,8 +23,8 @@ Table of Contents
 
 - Files and Directories -
 
-* Copy or upload the following Textpattern files and directories to the web
-  site (domain root, subdirectory or subdomain):
+* Copy or upload the following Textpattern files and directories to the site
+  (domain root, subdirectory or subdomain):
     /css.php
     /files/
     /images/
@@ -33,24 +33,24 @@ Table of Contents
     /themes/
 * If multi-site functionality is required, copy or upload the following:
     /sites/
-  Note: obtain and extract the Textpattern .tar.gz or .tar.xz archive. The .zip
-    archive does not include the scaffold for multi-site support.
+  Note: Use the .tar.gz or .tar.xz archive for multi-site support. The .zip
+  archive does not include the scaffold for multi-site support.
 * If XML-RPC server functionality is required, copy or upload the following:
     /rpc/
 * For Apache web server and derivatives, copy or upload the following:
     /.htaccess
-  Note: This file is hidden by default on some operating systems. File transfer
-  clients typically have an option to show these hidden files.
+  Note: This file may be hidden by default. File transfer clients typically
+  include an option to show hidden files.
 * For Apache web server and derivatives, rename:
-    /textpattern/plugins/.htaccess-dist to /textpattern/plugins/.htaccess
-  This is so plugin code cannot be executed directly from the browser.
-  For web servers other than Apache, please ensure direct access to the plugins
-  directory from the browser is prohibited.
+    /textpattern/plugins/.htaccess-dist -> /textpattern/plugins/.htaccess
+  This prevents plugin code being executed directly from the browser. For web
+  servers other than Apache, ensure direct access to the plugins directory from
+  the browser is prohibited.
 
 
 - Setup -
 
-* From a web browser, open /textpattern/setup/ on the site to start the setup
+* From a browser, open /textpattern/setup/ on the site to start the setup
   process. Follow the directions.
 * When the setup is complete, remove the /textpattern/setup/ directory
   from the site.
