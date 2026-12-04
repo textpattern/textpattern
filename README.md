@@ -29,7 +29,7 @@ Ensure the server meets or exceeds the [system requirements](https://textpattern
 
 ## Download Textpattern
 
-The current production release is version 4.9.3. It can be downloaded from the GitHub the Textpattern website in .zip, .tar.gz, and .tar.xz varieties.
+The current production release is version 4.9.3. It can be downloaded from GitHub or the Textpattern website in .zip, .tar.gz, and .tar.xz varieties.
 
 To use Textpattern's multi-site functionality, get the .tar.gz or .tar.xz archive.
 
