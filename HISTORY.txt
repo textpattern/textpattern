@@ -8,6 +8,7 @@ Changes in 5.0.0 (upcoming)
 Changes in Textpattern 4.9.4 (upcoming)
 
 * Changed: Usability improvements when no publishable sections exist.
+* Vendors: Textile 4.1.13 (thanks, gocom).
 * Vendors: DOMPurify 3.5.1.
 
 Changes in Textpattern 4.9.3 (30 November 2026)
