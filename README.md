@@ -92,7 +92,7 @@ If you use GitHub for Textpattern-related development please consider adding som
 
 Thank you to our [GitHub sponsors](https://github.com/sponsors/textpattern). Your continued support is greatly appreciated!
 
-We are grateful to [Instatus](https://instatus.com), [BrowserStack](https://www.browserstack.com) and [1Password](https://1password.com) for their kind considerations in supporting Textpattern CMS development. Thank you!
+We are grateful to [Zulip](https://zulip.com), [Instatus](https://instatus.com), [BrowserStack](https://www.browserstack.com) and [1Password](https://1password.com) for their kind considerations in supporting Textpattern CMS development. Thank you!
 
 ## Legal
 
