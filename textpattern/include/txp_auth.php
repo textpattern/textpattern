@@ -339,7 +339,7 @@ function doTxpValidate()
             txp_status_header('401 Your session has expired');
             set_cookie('txp_login', $c_userid, array('expires' => time() + 3600 * 24 * 30));
             set_cookie('txp_login_public', '', array('path' => $pub_path, 'domain' => $cookie_domain));
-            safe_delete(
+            !isset($r['user_id']) or safe_delete(
                 'txp_token',
                 "type = 'shared_login' AND reference_id = " . $r['user_id']);
             $message = array(gTxt('bad_cookie'), E_ERROR);
