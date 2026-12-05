@@ -301,10 +301,6 @@ class FieldSet implements \IteratorAggregate
             $metaId = $metaId ? safe_column('id', 'txp_meta', 'id IN ('.implode(',', $metaId).')') : array();
             $metaId = array_fill_keys($metaId, null);
 
-            if (isset($this->content)) {
-                $metaId = array_intersect_key($metaId, $this->typeKeys);
-            }
-
             if (isset($opts)) {
                 $opts_array = is_array($opts);
                 foreach ($metaId as $id => $val) {
