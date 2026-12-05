@@ -1,4 +1,6 @@
-content_id int(12) UNSIGNED NOT NULL,
-type_id    int(12) UNSIGNED NOT NULL,
+table_id    int(5) UNSIGNED NOT NULL,
+content_id  int(12) UNSIGNED NOT NULL,
+type_id     int(12) UNSIGNED NOT NULL,
 
-PRIMARY KEY (content_id, type_id)
+PRIMARY KEY (content_id, table_id),
+KEY entity (type_id)

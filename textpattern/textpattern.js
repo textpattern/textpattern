@@ -2030,8 +2030,7 @@ textpattern.Route.add('article, list', function () {
     document.addEventListener('change', function (e) {
         if (e.target.id === 'entity-select') {
             const select = e.target;
-            const fieldsData = select.options[select.selectedIndex].dataset.fields;
-            const fields = fieldsData ? fieldsData.toString().split(',') : [];
+            const fields = JSON.parse(select.options[select.selectedIndex].dataset.fields || "{}");
             const typeInput = document.getElementById('meta-type');
             const metaSelect = document.getElementById('meta-select');
 
@@ -2040,12 +2039,27 @@ textpattern.Route.add('article, list', function () {
             }
 
             Array.from(metaSelect.options).forEach(option => {
-                option.selected = fields.indexOf(option.value) !== -1;
+                if (option.value in fields) {
+                    if (e.isTrusted) {
+                        option.selected = typeof option.dataset.selected === 'undefined' ?
+                            option.selected || !fields[option.value] :
+                            option.dataset.selected === 'true';
+                    }
+                    option.disabled = false;
+                    option.dataset.selected = option.selected;
+                    option.classList.remove('hidden');
+                } else {
+                    option.classList.add('hidden');
+                    option.disabled = true;
+//                    option.selected = false;
+                }
             });
-            metaSelect.disabled =  (select.value === '');
-            metaSelect.dispatchEvent(new Event('change'));
+            metaSelect.disabled = (select.value === '');
+            metaSelect.classList.toggle('hidden', select.value === '');
+            metaSelect.dispatchEvent(new Event("change"));
         }
     }, true);
+    document.getElementById('entity-select')?.dispatchEvent(new Event("change", { bubbles: true }));
 });
 
 // Write panel.
@@ -2053,17 +2067,18 @@ textpattern.Route.add('article', function () {
     document.addEventListener('change', function (e) {
         if (e.target.id === 'meta-select') {
             Array.from(e.target.options).forEach(option => {
+                if (e.isTrusted && !option.disabled) option.dataset.selected = option.selected;
                 let ct = document.getElementById('custom-container-'+option.value);
                 if (ct) {
                     ct.querySelectorAll('input, select, textarea').forEach(child => {
-                        child.disabled = !option.selected;
+                        child.disabled = option.disabled || !option.selected;
                     });
-                    ct.classList.toggle('hidden', !option.selected);
+                    ct.classList.toggle('hidden', option.disabled || !option.selected);
                 }
             });
         }
     }, true);
-    document.querySelector('#meta-select')?.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('meta-select')?.dispatchEvent(new Event('change', { bubbles: true }));
     // Assume users would not change the timestamp if they wanted to
     // 'publish now'/'reset time'.
     $(document).on('change',
@@ -2616,6 +2631,31 @@ textpattern.Route.add('meta', function ()
         }
     });
 
+});
+
+// Entities panel.
+textpattern.Route.add('entity.entity_edit', function () {
+    var metaCheckboxes = document.querySelectorAll('div.txp-form-field.edit-meta-fieldset input[type="checkbox"]');
+
+    for (var i = 0; i < metaCheckboxes.length; i++) {
+        metaCheckboxes[i].addEventListener('change', function () {
+            if (this.checked) {
+                var otherId;
+
+                if (this.id.indexOf('meta-') === 0) {
+                    otherId = 'meta1-' + this.id.substring(5);
+                } else {
+                    otherId = 'meta-' + this.id.substring(6);
+                }
+
+                var otherCheckbox = document.getElementById(otherId);
+
+                if (otherCheckbox) {
+                    otherCheckbox.checked = false;
+                }
+            }
+        });
+    }
 });
 
 // Diagnostics panel.

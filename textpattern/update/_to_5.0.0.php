@@ -44,9 +44,11 @@ safe_create(
 
 safe_create(
     "txp_meta_registry",
-    "`content_id` int(12) unsigned NOT NULL,
+    "`table_id` int(5) unsigned NOT NULL,
+    `content_id` int(12) unsigned NOT NULL,
     `type_id` int(12) unsigned NOT NULL,
-    PRIMARY KEY (`content_id`, `type_id`)"
+    PRIMARY KEY (`content_id`, `table_id`),
+    KEY entity (`type_id`)"
 );
 
 // Custom content types.
@@ -72,6 +74,7 @@ safe_create(
     "txp_meta_fieldsets",
     "`type_id` int(12) unsigned NOT NULL,
     `meta_id` int(12) unsigned NOT NULL,
+    `optional` tinyint(1) unsigned NOT NULL DEFAULT 0,
     `ordinal` smallint(5) unsigned NULL DEFAULT NULL,
     PRIMARY KEY (`type_id`,`meta_id`)"
 );
@@ -125,11 +128,6 @@ foreach ($types as $key => $def) {
     }
 }
 
-// Register 'articles' type
-if (safe_field('id', 'txp_meta_registry', 'content_id = 1 AND type_id = 1') === false) {
-    safe_insert('txp_meta_registry', array('content_id' => 1, 'type_id' => 1));
-}
-
 // Migrate existing custom field data.
 // Parts of this are from the old getCustomFields() function.
 $rows = safe_rows('*', 'textpattern', '1=1');
@@ -154,6 +152,7 @@ try {
         foreach ($rows as $idx => $row) {
             $insert = array();
             $safeArticleId = doSlash($row['ID']);
+            safe_insert('txp_meta_registry', array('table_id' => 1, 'content_id' => $safeArticleId, 'type_id' => 1));
 
             foreach ($fieldList as $fieldNum => $fieldName) {
                 $safeNum = doSlash($fieldNum);

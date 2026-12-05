@@ -4688,8 +4688,6 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
     );
 
     if ($delimited === null) {
-        $virtuals = getRows("SELECT id, `value` FROM ".PFX."txp_meta JOIN ".PFX."txp_meta_value_varchar ON id = meta_id AND render = 'virtual'") ?: array();
-        empty($virtuals) or $virtuals = array_column($virtuals, 'value', 'id');
         $dataTypeMap = \Txp::get('\Textpattern\Meta\DataType')->get();
 
         foreach ($dataTypeMap as $k => $def) {
@@ -4725,7 +4723,11 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
                 $virtual = $custom['by_callback'][$no] == 'virtual';
 
                 if ($virtual) {
-                    $query = preg_replace('/\{\s*(\w+)\s*\}/' , PFX.'\1 AS _\1', $virtuals[$no]);
+                    if (!isset($virtuals[$no])) {
+                        $virtuals[$no] = getThing("SELECT value FROM `$tableName` WHERE table_id = 0 AND meta_id = '$no' AND content_id = -1 LIMIT 1");
+                    }
+
+                    $query = preg_replace('/\{\s*(\w+)\s*\}/' , PFX.'\1 AS _\1', $virtuals[$no] ?: '0');
                     $columns[$k] = '('.$query.')';
                 } elseif ($unique) {
                     $columns[$k] = "(SELECT value FROM `$tableName` WHERE meta_id = '$no' AND content_id = $idColumn AND table_id = $table_id LIMIT 1)";

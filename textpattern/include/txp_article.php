@@ -324,7 +324,7 @@ function article_save($write = true)
         $meta_id = preg_replace('/^custom_([1-9]\d*)$/', '$1', preg_grep('/^custom_\d+$/', array_keys($_POST)));
 
         if (!$write) {
-            $mfs = Txp::get('\Textpattern\Meta\FieldSet', $meta_id)
+            $mfs = Txp::get('\Textpattern\Meta\FieldSet', $meta_id, array($ID, 1))
                 ->filterCollectionAt($uPosted);
 
             return $setnq + $set + $mfs->store($_POST);
@@ -338,9 +338,10 @@ function article_save($write = true)
             // @Todo: Return code.
             // @Todo: Rollback if fail.
             $old_type = $ID ? (int)Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($ID, 1) : 0;
-            $type = (int)$type;
-            $mfs = Txp::get('\Textpattern\Meta\FieldSet', $old_type, $rs['ID']);//$msg=$old_type.'-'.$mfs->getType().':'.implode(',', array_keys($mfs->getItem()));
-            $mfs->update($meta_id, $type);//$msg.='->'.$type.'-'.$mfs->getType().':'.implode(',', array_keys($mfs->getItem()));
+            $mfs = Txp::get('\Textpattern\Meta\FieldSet', $old_type, array($rs['ID'], 1));
+            //$msg=$old_type.'-'.$mfs->getType().':'.implode(',', array_keys($mfs->getItem()));
+            $mfs->update($meta_id, (int)$type);
+            //$msg.='->'.$type.'-'.$mfs->getType().':'.implode(',', array_keys($mfs->getItem()));
             $mfs->filterCollectionAt($uPosted)->store($_POST);
 
             if ($is_clone) {
@@ -763,9 +764,11 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
 
     if ($meta_type === false) {
         $meta_type = $ID ? Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($ID, 1) : 0;
-        $metas = array_keys(Txp::get('\Textpattern\Meta\FieldSet', $meta_type, $ID ?: null)->getItem());
+        $cfs = Txp::get('\Textpattern\Meta\FieldSet', $meta_type, $ID ?: null);
+        $metas = array_keys($cfs->getItem());
     } else {
         $meta_type = (int)$meta_type;
+        $cfs = Txp::get('\Textpattern\Meta\FieldSet', $meta_type, $ID ?: null);
         $metas = (array)ps('meta', null);
     }
 
@@ -773,15 +776,15 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
     $rs['$meta_type'] = $metas === false ? $meta_type : (array)$metas;
 
     // Add partials for custom fields (and their values which is redundant by design, for plugins).
-    $cfs = $meta_type ? Txp::get('\Textpattern\Meta\FieldSet', $meta_type, $ID ?: null)
-        ->filterCollectionAt($when) : array();
+    $cfs = $meta_type ? $cfs->filterCollectionAt($when) : array();
 
-    foreach ($cfs as $i => $cf_info) {
+    foreach ($cfs as $i => $cf) {
         $vars[] = "custom_$i";
         $partials["custom_field_{$i}"] = array(
             'mode'     => PARTIAL_VOLATILE,
             'selector' => "p.custom-field.custom-{$i}",
-            'cb'       => 'article_partial_custom_field'
+            'cb'       => 'article_partial_custom_field',
+            'arg'      => $cf
         );
     }
 
@@ -1053,20 +1056,20 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
     // 'Custom fields' collapsible section.
 //    echo wrapRegion('txp-custom-field-group', $partials['custom_fields']['html'], 'txp-custom-field-group-content', 'custom', 'article_custom_field');
 
-    if ($options = selectCustom(1)) {
+    if ($entities = selectCustom(1)) {
         $fields = safe_column(array('id', 'name'), 'txp_meta', '1 ORDER BY name');
         $custom = inputLabel(
             'entity',
             selectInput(
                 array('name' => 'type', 'form' => 'cform'),
-                $options, $meta_type ?: '', true, '', 'entity-select').sLink('entity', '', gTxt('edit')),
+                $entities, $meta_type ?: '', true, '', 'entity-select').sLink('entity', '', gTxt('edit')),
             'meta_entity',
             array('entity', 'instructions_entity'),
             array('class' => 'txp-form-field entity')
         ) . inputLabel(
             'meta',
             ($fields ? selectInput(
-                    array('name' => 'meta', 'form' => 'cform', 'disabled' => empty($meta_type)),
+                    array('name' => 'meta', 'form' => 'cform', 'disabled' => empty($meta_type), 'class' => empty($meta_type) ? 'hidden' : false),
                     $fields, $metas, false, '', 'meta-select') : gTxt('none')).sLink('meta', '', gTxt('edit')),
             'custom',
             array('meta', 'instructions_meta'),
@@ -1547,9 +1550,12 @@ function article_partial_custom_field($rs, $cf, $meta_type = 1)
     if (!empty($cf)) {
         $table_id = 1;//Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($meta_type);
         $ref = $rs['ID'] ? array($rs['ID'], $table_id) : null;
-        $cf->loadContent($ref, true)->loadTitles();//dmp($cf);
+        $cf->loadContent($ref, true)->loadTitles();
         $hidden = !in_array($cf->get('id'), $rs['$meta_type']);
-        $out = $cf->render(can_modify($rs), array('disabled' => $hidden), array('class' => $hidden ? 'hidden' : false));
+        $out = $cf->render(can_modify($rs),
+            array('disabled' => $hidden, 'data-default' => $cf->get('default')),
+            array('class' => $hidden ? 'hidden' : false)
+        );
     }
 
     return $out;

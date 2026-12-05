@@ -2780,7 +2780,7 @@ function txp_header($atts)
 function custom_field($atts = array(), $thing = null, $if = false)
 {
     global $thisarticle, $thisimage, $thisfile, $thislink, $thiscategory, $thisauthor, $txp_item;
-    static $customFields = array(), $delimited = null;
+    static $customFields = array(), $customTypes = array(),$delimited = null;
 
     extract(lAtts(array(
         'auto_detect' => true,
@@ -2836,13 +2836,11 @@ function custom_field($atts = array(), $thing = null, $if = false)
         $type = 'article';
     }
 
-    $context = 'this'.(string)$type;
-//    \Txp::get('\Textpattern\Meta\ContentType')->getBy('delimited')
-
     if (!isset($customFields[$type])) {
         $customFields[$type] = getCustomFields($type, null, null);
     }
 
+    $context = 'this'.(string)$type;
     $name = strtolower((string)$name);
     $no = isset($customFields[$type]['by_name'][$name]) ? $customFields[$type]['by_name'][$name] : null;
     $dlm = $no === null ? null : $customFields[$type]['by_delimiter'][$no];
@@ -2856,44 +2854,51 @@ function custom_field($atts = array(), $thing = null, $if = false)
         }
     }
 
-    if ($delimited === null) {
-        $delimited = \Txp::get('\Textpattern\Meta\DataType')->getBy('delimited');
-    }
-
     if (!array_key_exists($name, ${$context})) {
         if ($no === null) {
             trigger_error(gTxt('field_not_found', array('{name}' => $name)), E_USER_NOTICE);
 
             return '';
-        } else {
+        } elseif ($id = ${$context}[$type === 'article' ? 'thisid' : 'id'] ?? false) {
+            if ($delimited === null) {
+                $delimited = \Txp::get('\Textpattern\Meta\DataType')->getBy('delimited');
+                $customTypes = array_map('do_list', safe_column(array('type_id', 'GROUP_CONCAT(meta_id)'), 'txp_meta_fieldsets', "1 GROUP BY type_id"));
+                //Txp::get('\Textpattern\Meta\ContentType')->getItem('fields', array(), 'id');
+            }
             // TODO: replace with a type-specific function.
-            $id = ${$context}[$type === 'article' ? 'thisid' : 'id'];
-            $field = $type === 'article' ? 'ID' : 'id';
             $tableName = 'txp_meta_value_' . $customFields[$type]['by_type'][$no];
-            $typeId = (int)$customFields[$type]['by_content_id'][$no];
-            $table_id = Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($typeId);
-            $table = Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap($table_id);
-            $table = isset($table['table']) ? $table['table'] : false;
-            $unique = !in_array($customFields[$type]['by_callback'][$no], $delimited);
+            $tables = Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap($type);
+            $table_id = isset($tables['id']) ? $tables['id'] : 0;
+            $table = isset($tables['table']) ? $tables['table'] : false;
             $virtual = $customFields[$type]['by_callback'][$no] == 'virtual';
             $where = $virtual ?
                 "meta_id = $no AND content_id = -1 LIMIT 1" :
-                "meta_id = $no AND (table_id = $table_id AND content_id = $id OR content_id = -1) ORDER BY content_id DESC LIMIT 1";
+                "meta_id = $no AND (table_id = $table_id AND content_id = $id) ORDER BY value_id";
+//                "meta_id = $no AND (table_id = $table_id AND content_id = $id OR content_id = -1) ORDER BY content_id DESC LIMIT 1";
+            if (array_key_exists('txp_entity', ${$context})) {
+                $typeId = (int) ${$context}['txp_entity'];
+            } else {
+                ${$context}['txp_entity'] = $typeId = (int) Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($id, $table_id);
+            }
 
-            if ($virtual) {
+            if (!$table || !isset($customTypes[$typeId]) || !in_array($no, $customTypes[$typeId])) {
+                ${$context}[$name] = null;
+            } elseif ($virtual) {
+                $field = $type === 'article' ? 'ID' : 'id';
                 $query = preg_replace('/\{\s*(\w+)\s*\}/' , PFX.'\1 AS _\1', safe_field('value', $tableName, $where));
                 ${$context}[$name] = getThing('SELECT ('.$query.') AS `'.$name.'` FROM '.safe_pfx_j($table)." WHERE $field = $id");
             } else {
-                ${$context}[$name] = ($unique ?
-                    getThing('SELECT value FROM '.PFX.$tableName." WHERE $where") :
-                    safe_column_num('value', $tableName, $where)
-                );
+                ${$context}[$name] = in_array($customFields[$type]['by_callback'][$no], $delimited) ?
+                    safe_column_num('value', $tableName, $where) :
+                    getThing('SELECT value FROM '.PFX.$tableName." WHERE $where");
             }
+        } else {
+            ${$context}[$name] = null;
         }
     }
 
     if ($if) {
-        $test = $title ?: (array_key_exists($name, ${$context}) ? ${$context}[$name] : false);
+        $test = $title ?: (${$context}[$name] ?? false);
 
         if ($value !== null) {
             $cond = txp_match($atts, $test);

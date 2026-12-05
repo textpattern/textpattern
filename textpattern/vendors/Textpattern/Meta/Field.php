@@ -427,25 +427,28 @@ class Field
                     }
 
                     $content_types = array_filter(array_map('intval', ps('content_types')));
-                    $out_types = $content_types ? 'type_id NOT IN ('.implode(',', $content_types).')' : '1';
+                    $cTypes = implode(',', $content_types);
 
                     if ($id) {
                         $data_type_orig = isset($data_types[$render_orig]) ? $data_types[$render_orig] : $data_type;
                         $table_name_orig = $table_prefix . $data_type_orig['type'];
                         // Remove any content from tables of types no longer associated with this field.
                         if ($content_types) {
-                            foreach ($content_types as $ct) {
+                            $idSelect = 'SELECT table_id, content_id FROM '.PFX."txp_meta_registry WHERE type_id IN ($cTypes)";
+                            safe_delete($table_name_orig, "meta_id = $id AND table_id != 0 AND (table_id, content_id) NOT IN ($idSelect)");
+/*                            foreach ($content_types as $ct) {
                                 $table_id = \Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($ct);
                                 // Ensure the content type exists.
                                 if ($table_id) {
                                     $idSelect = 'SELECT content_id FROM '.PFX."txp_meta_registry WHERE type_id = $ct";
                                     safe_delete($table_name_orig, "meta_id = $id AND table_id = $table_id AND content_id NOT IN ($idSelect)");
                                 }
-                            }
+                            }*/
                         } else {
-                            safe_delete($table_name_orig, "meta_id = $id");
+                            safe_delete($table_name_orig, "meta_id = $id AND table_id != 0");
                         }
 
+                        $out_types = $content_types ? "type_id NOT IN ($cTypes)" : '1';
                         safe_delete('txp_meta_fieldsets', "meta_id = $id AND $out_types");
 
                         if ($table_name_orig !== $table_name) {

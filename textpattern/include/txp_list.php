@@ -88,7 +88,6 @@ function list_list($message = '', $post = '')
 
     $show_authors = !has_single_author('textpattern', 'AuthorID');
     $entityLabels = \Txp::get('\Textpattern\Meta\ContentType')->getEntities(1, 'label'); // Articles only.
-    $entities = $entityLabels ? implode(',', array_keys($entityLabels)) : '0';
 
     $fields = array(
         'ID' => array(
@@ -132,7 +131,7 @@ function list_list($message = '', $post = '')
             'class' => 'category2 category',
         ),
         'custom' => array(
-            'column' => $entities ? '(SELECT type_id FROM '.PFX."txp_meta_registry WHERE content_id = textpattern.ID AND type_id IN ($entities) LIMIT 1)" : '',
+            'column' => $entityLabels ? '(SELECT type_id FROM '.PFX."txp_meta_registry WHERE content_id = textpattern.ID AND table_id = 1 LIMIT 1)" : '',
             'label' => 'custom',
             'class' => 'custom',
         ),

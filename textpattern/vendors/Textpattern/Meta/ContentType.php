@@ -128,7 +128,6 @@ class ContentType implements \IteratorAggregate, \Textpattern\Container\Reusable
             $this->register($id, $row);
         }
 
-
         callback_event_ref('txp.meta', 'content.types', 0, $this->contentTypeMap);
     }
 
@@ -198,11 +197,14 @@ class ContentType implements \IteratorAggregate, \Textpattern\Container\Reusable
         return isset($tableId) ? $tableId : 0;
     }
 
-    public function getItemEntity($content_id, $id = 1, $raw = true)
+    public function getItemEntity(int $content_id, $id = 1, $raw = true)
     {
-        $content_id = (int)$content_id;
-        $ids = implode(',', $this->getEntities($id));
-        $type = $ids ? (int)safe_field('type_id', 'txp_meta_registry', "content_id = $content_id AND type_id IN ($ids) LIMIT 1") : 0;
+        $type = 0;
+
+        if ($table = $this->getTableColumnMap($id)) {
+            $id = $table['id'];
+            $type = (int)safe_field('type_id', 'txp_meta_registry', "content_id = $content_id AND table_id = $id") ?: 0;
+        };
 
         if ($raw) {
             return $type;
@@ -293,9 +295,11 @@ class ContentType implements \IteratorAggregate, \Textpattern\Container\Reusable
     public function save($data = array())
     {
         extract($data);
-        unset($data['id'], $data['meta']);
+        unset($data['id'], $data['meta'], $data['meta1']);
         $id = isset($id) ? (int)$id : 0;
-        $meta = isset($meta) ? array_filter(array_map('intval', (array)$meta)) : array();
+        $meta = !empty($meta) ? array_filter(array_map('intval', (array)$meta)) : array();
+        $meta1 = !empty($meta1) ? array_filter(array_map('intval', (array)$meta1)) : array();
+        $meta = array_merge($meta, $meta1);
         // TODO: validate data
 
         if (empty($id)) {
@@ -311,7 +315,7 @@ class ContentType implements \IteratorAggregate, \Textpattern\Container\Reusable
                 $this->register($id, $data);
             }
             
-            \Txp::get('\Textpattern\Meta\FieldSet', $id)->update($meta);
+            \Txp::get('\Textpattern\Meta\FieldSet', $id)->update($meta, null, $meta1);
         }
 
         return $ok;

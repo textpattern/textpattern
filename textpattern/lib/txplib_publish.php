@@ -319,10 +319,9 @@ function getNextPrev($id = 0, $threshold = null, $s = '')
             default:
                 // Retrieve current threshold value per sort column from $thisarticle.
                 $threshold_type = 'raw';
-                $acm = array_flip(article_column_map());
+                $acm = article_column_map();
 
-                if (isset($acm[$atts['sortby']])) {
-                    $key = $acm[$atts['sortby']];
+                if ($key = array_search($atts['sortby'], $acm)) {
                     $threshold = $thisarticle[$key];
                 } else {
                     $threshold = safe_field($atts['sortby'], 'textpattern', 'ID='.$atts['thisid']);
@@ -922,7 +921,7 @@ function filterAtts($atts = null, $iscustom = null)
 
     $customFields = getCustomFields('article', null, null);
     $filterFields = ($customFields ? $customFields['by_id'] : array()) + array('url_title' => 'url_title');
-    $searchFields = array();
+    $sortFields = array();
     $postWhere = $customPairs = $customlAtts = array();
 
     foreach ($filterFields as $num => $field) {
@@ -937,7 +936,7 @@ function filterAtts($atts = null, $iscustom = null)
 
         if (!empty($atts['sort']) && preg_match("/\b(custom_{$num}|{$field})\b/", $atts['sort'])) {
             $atts['sort'] = preg_replace("/\bcustom_{$num}\b/", $field, $atts['sort']);
-            $searchFields[$field] = $num;
+            $sortFields[$field] = $num;
         }
     }
 
@@ -1290,7 +1289,7 @@ function filterAtts($atts = null, $iscustom = null)
         }
     } elseif ($customData = buildCustomSql($customFields, $customPairs, $excluded, $modes)) {
         foreach ($customData['columns'] as $k => $column) {
-            if ($fields === true || isset($searchFields[$k])) {
+            if ($fields === true || isset($sortFields[$k])) {
                 $customColumns .= ", $column AS `$k`";
             }
         }

@@ -837,12 +837,13 @@ function image_edit($message = '', $id = '')
 
         $cfBlock = array();
 
-        $type = Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($rs['id'], 2);
+        $table_id = 2;
+        $type = Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($rs['id'], $table_id);
         $cfs = Txp::get('\Textpattern\Meta\FieldSet', $type)
             ->filterCollectionAt($uDate ? $uDate : $txpnow);
 
         foreach ($cfs as $cf) {
-            $table_id = Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($type);
+//            $table_id = Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($type);
             $ref = $id ? array($id, $table_id) : null;
             $cf->loadContent($ref, true)->loadTitles();
             $cfBlock[] = $cf->render();
@@ -1000,7 +1001,7 @@ function image_insert()
 
     register_callback(function ($ev, $st, $id) {
         $type = Txp::get('\Textpattern\Meta\ContentType')->getEntity((int)ps('type', 2)); // Default to 'image'.
-        empty($type) or safe_insert('txp_meta_registry', "type_id = $type, content_id = $id");
+        empty($type) or safe_insert('txp_meta_registry', "table_id = 2, content_id = $id, type_id = $type");
     }, 'image_uploaded');
 
     $messages = $ids = array();
@@ -1213,7 +1214,7 @@ function image_save()
 
     // ToDo: Run custom fields through validator.
     $type = Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($id, 2);
-    $mfs = Txp::get('\Textpattern\Meta\FieldSet', $type, $id ? $id : null)
+    $mfs = Txp::get('\Textpattern\Meta\FieldSet', $type, array($id ?: null, 2))
         ->filterCollectionAt(/*$uDate*/);
 
     if ($publish_now) {

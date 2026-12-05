@@ -230,7 +230,8 @@ function updatePartials($partials, $rs, $types)
     foreach ($partials as $k => $p) {
         if (in_array($p['mode'], $types)) {
             $cb = $p['cb'];
-            $partials[$k]['html'] = (is_array($cb) ? call_user_func($cb, $rs, $k) : $cb($rs, $k));
+            $arg = $p['arg'] ?? $k;
+            $partials[$k]['html'] = (is_array($cb) ? call_user_func($cb, $rs, $arg) : $cb($rs, $arg));
         }
     }
 
@@ -278,12 +279,16 @@ function updateVolatilePartials($partials)
     return $response;
 }
 
-function selectCustom ($table_id = 1) {
-    $options = array();
+function selectCustom ($table_id = null) {
+    $options = $fieldsets = array();
+
+    foreach(safe_rows("type_id, GROUP_CONCAT(CONCAT('\"', meta_id, '\"', ':', optional)) AS `fields`", 'txp_meta_fieldsets', "1 GROUP BY type_id") as $row) {
+        $fieldsets[$row['type_id']] = '{'.$row['fields'].'}';
+    }
 
     foreach ($entityLabels = \Txp::get('\Textpattern\Meta\ContentType')->getEntities($table_id, 'label') as $value => $label) {
         $fields = safe_field('GROUP_CONCAT(meta_id)', 'txp_meta_fieldsets', "type_id = $value");
-        $options[$value] = array('title' => $label, 'data-fields' => $fields);
+        $options[$value] = array('title' => $label, 'data-fields' => isset($fieldsets[$value]) ? $fieldsets[$value] : '{}');
     }
 
     return $options;

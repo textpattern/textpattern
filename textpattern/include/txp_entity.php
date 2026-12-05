@@ -50,7 +50,7 @@ if ($event == 'entity') {
     if ($step && bouncer($step, $available_steps)) {
         $step();
     } else {
-        entity_list(/*test_integrity()*/);
+        entity_list(test_integrity());
     }
 }
 
@@ -73,11 +73,11 @@ function test_integrity() {
         $message[] = $c.' invalid_deltas';
     }
 
-    if ($c = safe_count('txp_meta_delta', "meta_id IN (SELECT meta_id FROM ".PFX."txp_meta_fieldsets WHERE type_id = txp_meta_delta.type_id)")) {
+    if ($c = safe_count('txp_meta_delta', "meta_id IN (SELECT meta_id FROM ".PFX."txp_meta_fieldsets WHERE optional = 0 AND type_id = txp_meta_delta.type_id)")) {
         $message[] = $c.' overlapping_deltas';
     }
 
-    if ($c = safe_count('txp_meta_delta', "meta_id < 0 AND -meta_id NOT IN (SELECT meta_id FROM ".PFX."txp_meta_fieldsets WHERE type_id = txp_meta_delta.type_id)")) {
+    if ($c = safe_count('txp_meta_delta', "meta_id < 0 AND -meta_id NOT IN (SELECT meta_id FROM ".PFX."txp_meta_fieldsets WHERE optional = 0 AND type_id = txp_meta_delta.type_id)")) {
         $message[] = $c.' underlapping_deltas';
     }
 
@@ -456,7 +456,9 @@ function entity_edit($message = '')
     $caption = gTxt($id ? 'edit_entity' : 'create_entity');
 //    $families = do_list_unique(safe_field('GROUP_CONCAT(family)', 'txp_meta', "family > '' ORDER BY family"));
     $all_metas = safe_column(array('id', 'name'), 'txp_meta', "1 ORDER BY name");
-    $metas = $id ? safe_column('meta_id', 'txp_meta_fieldsets', "type_id = $id") : array();
+    $metas = $id ? safe_column(array('meta_id', 'optional'), 'txp_meta_fieldsets', "type_id = $id") : array();
+    $metas0 = array_keys(array_filter($metas, function($v) { return $v == 0; }));
+    $metas1 = array_keys(array_filter($metas, function($v) { return $v == 1; }));
 
     echo form(
         hed($caption, 2).
@@ -476,7 +478,9 @@ function entity_edit($message = '')
             'type', '', array('class' => 'txp-form-field edit-meta-content-type')
         ). ($all_metas ? inputLabel(
             'meta',
-            Txp::get('\Textpattern\UI\CheckboxSet', 'meta', $all_metas, $metas)->setBreak(),
+            '<table><thead><tr><th>'.gTxt('common').'</th><th>'.gTxt('optional').'</th></tr></thead><tbody><tr><td>'.
+            Txp::get('\Textpattern\UI\CheckboxSet', 'meta', $all_metas, $metas0)->setBreak() . '</td><td>'.
+            Txp::get('\Textpattern\UI\CheckboxSet', 'meta1', $all_metas, $metas1)->setBreak() . '</td></tr></tbody></table>',
             'meta', '', array('class' => 'txp-form-field edit-meta-fieldset')
         ) : '') . /*($families ?
         inputLabel(
@@ -506,6 +510,7 @@ function entity_save()
         'label',
         'table_id',
         'meta',
+        'meta1',
         ))
     );
     entity_list(gTxt($ok ? 'meta_saved' : 'meta_save_failed'));
