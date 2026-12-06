@@ -4891,6 +4891,7 @@ function txp_status_header($status = '200 OK')
 function txp_die($msg, $status = '503', $url = '')
 {
     global $connected, $txp_error_message, $txp_error_status, $txp_error_code, $pretext, $production_status, $trace;
+    global $skin;
 
     // Make it possible to call this function as a tag, e.g. in an article
     // <txp:txp_die status="410" />.
@@ -4942,10 +4943,16 @@ function txp_die($msg, $status = '503', $url = '')
     }
 
     $out = false;
-    $skin = empty($pretext['skin']) ? null : $pretext['skin'];
+    $theme = empty($pretext['skin']) ? null : $pretext['skin'];
 
     if ($connected && @TXPINTERFACE == 'public') {
-        $out = fetch_page("error_{$code}", $skin) or $out = fetch_page('error_default', $skin);
+        $out = fetch_page("error_{$code}", $theme) or $out = fetch_page('error_default', $theme);
+
+        // fetch_page() may have loaded the default section skin into $pretext. Make it available
+        // to nested <txp:output_form> tags, which read the global $skin before pretext extraction.
+        if (!empty($pretext['skin'])) {
+            $skin = $pretext['skin'];
+        }
     }
 
     if ($out === false) {
