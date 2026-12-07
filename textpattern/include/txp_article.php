@@ -321,7 +321,8 @@ function article_save($write = true)
             "uid"             => hash(UID_HASHING_ALGORITHM, uniqid(rand(), true)),
         ));
 
-        $meta_id = preg_replace('/^custom_([1-9]\d*)$/', '$1', preg_grep('/^custom_\d+$/', array_keys($_POST)));
+        //$meta_id = preg_replace('/^custom_([1-9]\d*)$/', '$1', preg_grep('/^custom_\d+$/', array_keys($_POST)));
+        $meta_id = array_filter(array_map('intval', (array)ps('meta', null)));
 
         if (!$write) {
             $mfs = Txp::get('\Textpattern\Meta\FieldSet', $meta_id, array($ID, 1))
@@ -1069,7 +1070,7 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
         ) . inputLabel(
             'meta',
             ($fields ? selectInput(
-                    array('name' => 'meta', 'form' => 'cform', 'disabled' => empty($meta_type), 'class' => empty($meta_type) ? 'hidden' : false),
+                    array('name' => 'meta', 'disabled' => empty($meta_type), 'class' => empty($meta_type) ? 'hidden' : false),
                     $fields, $metas, false, '', 'meta-select') : gTxt('none')).sLink('meta', '', gTxt('edit')),
             'custom',
             array('meta', 'instructions_meta'),
