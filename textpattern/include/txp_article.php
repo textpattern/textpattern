@@ -1555,7 +1555,7 @@ function article_partial_custom_field($rs, $cf, $meta_type = 1)
         $hidden = !in_array($cf->get('id'), $rs['$meta_type']);
         $out = $cf->render(can_modify($rs),
             array('disabled' => $hidden, 'data-default' => $cf->get('default')),
-            array('class' => $hidden ? 'hidden' : false)
+            array('class' => 'txp-form-field' . ($hidden ? ' hidden' : ''))
         );
     }
 
