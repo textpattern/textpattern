@@ -131,7 +131,7 @@ function list_list($message = '', $post = '')
             'class' => 'category2 category',
         ),
         'custom' => array(
-            'column' => $entityLabels ? '(SELECT type_id FROM '.PFX."txp_meta_registry WHERE content_id = textpattern.ID AND table_id = 1 LIMIT 1)" : '',
+            'column' => $entityLabels ? 'entity.id' : '',
             'label' => 'custom',
             'class' => 'custom',
         ),
@@ -183,7 +183,9 @@ function list_list($message = '', $post = '')
         LEFT JOIN " . safe_pfx('txp_category') . " category1 ON category1.name = textpattern.Category1 AND category1.type = 'article'
         LEFT JOIN " . safe_pfx('txp_category') . " category2 ON category2.name = textpattern.Category2 AND category2.type = 'article'
         LEFT JOIN " . safe_pfx('txp_section') . " section ON section.name = textpattern.Section
-        LEFT JOIN " . safe_pfx('txp_users') . " user ON user.name = textpattern.AuthorID";
+        LEFT JOIN " . safe_pfx('txp_users') . " user ON user.name = textpattern.AuthorID
+        LEFT JOIN " . safe_pfx('txp_meta_registry') . " registry ON registry.table_id = 1 AND registry.content_id = textpattern.ID
+        LEFT JOIN " . safe_pfx('txp_meta_entity') . " entity ON entity.id = registry.type_id";
 
     callback_event_ref('articles', 'fields', 'list', $fields);
     callback_event_ref('articles', 'from', 'list', $sql_from);

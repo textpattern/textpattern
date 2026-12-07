@@ -40,7 +40,7 @@ class Field
     protected $definition = null;
 
     /**
-     * Data type.
+     * Renderer definition.
      *
      * @var array
      */
@@ -200,11 +200,11 @@ class Field
                     }
                 }
 
-                $type = \Txp::get('\Textpattern\Meta\DataType')->get();
+                $renderers = \Txp::get('\Textpattern\Meta\DataType')->getRenderers();
 
                 // @todo what if the type isn't in the list? Choose a default type? Throw an exception?
-                if (isset($type[$this->definition['render']])) {
-                    $this->dataType = $type[$this->definition['render']];
+                if (isset($renderers[$this->definition['render']])) {
+                    $this->dataType = $renderers[$this->definition['render']];
                 }
             }
         }
@@ -230,10 +230,12 @@ class Field
             $fieldCol = $this->getValueField();
             list($ref, $type) = ($ref ? (array)$ref : array()) + array(null, null);
             $type = isset($type) ? intval($type) : 0;
+            $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+            $storageType = $dataTypes[$this->definition['data_type']]['type'];
 
             $content = safe_rows(
-                'content_id,'. $fieldCol,
-                'txp_meta_value_'.$this->definition['data_type'],
+                'content_id, value_id, '. $fieldCol,
+                'txp_meta_value_'.$storageType,
                 "meta_id = '" . $this->definition['id'] . "' AND (content_id = -1" . ($ref === null ? '' : " OR table_id = $type AND content_id = '" .$ref. "'") . ")"
             );
 
@@ -245,7 +247,7 @@ class Field
                     continue;
                 }
 
-                $content[$idx]['label'] = gTxt($this->getOptionReference($this->get('name')));
+                $content[$idx]['label'] = gTxt($this->getOptionReference($this->definition['id'], $row['value_id']));
             }
 
             // @Todo What if the value needs to be 0 or empty?
@@ -276,15 +278,25 @@ class Field
             $hasOptions = (!empty($this->dataType['options'])) ? true : false;
 
             if ($hasOptions) {
+                $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+                $storageType = $dataTypes[$this->definition['data_type']]['type'];
                 $this->options = safe_rows(
-                    'name',
-                    'txp_meta_options',
-                    "meta_id='" . $this->definition['id'] . "' AND type='option' ORDER BY ordinal"
+                    'value_id, value AS name',
+                    'txp_meta_value_'.$storageType,
+                    "table_id = 0 AND meta_id = '" . $this->definition['id'] . "' AND content_id = 0 ORDER BY value_id"
                 );
-
+/*
+                if (!$this->options) {
+                    $this->options = safe_rows(
+                        'ordinal AS value_id, name',
+                        'txp_meta_options',
+                        "meta_id='" . $this->definition['id'] . "' AND type='option' ORDER BY ordinal"
+                    );
+                }
+*/
                 // Find the labels and add them to the structure.
                 foreach ($this->options as $idx => $row) {
-                    $this->options[$idx]['label'] = gTxt($this->getOptionReference($row['name']));
+                    $this->options[$idx]['label'] = gTxt($this->getOptionReference($this->definition['id'], $row['value_id']));
                 }
             }
         }
@@ -307,7 +319,7 @@ class Field
 
         if (!isset($this->definition['title'][$lang]) || $force) {
             $userlang = TXPINTERFACE == 'admin' ? get_pref('language_ui', LANG) : LANG;
-            $label = $this->getLabelReference($this->get('name'));
+            $label = $this->getLabelReference($this->definition['id'], 0);
             $this->definition['title'][$lang] = $lang == $userlang ? gTxt($label) : safe_field('data', 'txp_lang', "name = '" . doSlash($label) . "' AND lang = '" . doSlash($lang) . "'");
         }
 
@@ -330,7 +342,9 @@ class Field
         $id = isset($id) ? intval($id) : 0;
         $table_prefix = 'txp_meta_value_';
         $sqlnow = safe_strftime('%Y-%m-%d %H:%M:%S', $txpnow);
-        $data_types = \Txp::get('\Textpattern\Meta\DataType')->get();
+        $dataTypeObj = \Txp::get('\Textpattern\Meta\DataType');
+        $data_types = $dataTypeObj->getDataTypes();
+        $render_types = $dataTypeObj->getRenderers();
         $this->set($data);
 
         if (!empty($reset_time)) {
@@ -354,9 +368,28 @@ class Field
         );
     */
         $constraints = array();
-        $data_type = isset($data_types[$render]) ? $data_types[$render] : $data_types['textInput'];
-        $has_textfilter = ($textfilter !== '' && $data_type['textfilter']);
-        $has_delimiter = ($delimiter !== '' && $data_type['delimited']);
+        if ($render === 'virtual') {
+            $render = 'textArea';
+            $data_type = isset($data_type) && $data_type !== 'varchar' ? $data_type : 'virtual';
+        }
+
+        $renderer_type = isset($render_types[$render]) ? $render_types[$render] : $render_types['textInput'];
+        $data_type = isset($data_type) && $data_type !== '' ? $data_type : $dataTypeObj->getDefaultType($render);
+        $textfilter = isset($textfilter) ? $textfilter : null;
+
+        if (!is_string($data_type) || !isset($data_types[$data_type])) {
+            $this->message = array(gTxt('meta_save_failed'), E_ERROR);
+
+            return $this->message;
+        }
+
+        $storage_type = $data_types[$data_type]['type'];
+        $data_type_size = $data_types[$data_type]['size'];
+        $has_textfilter = (in_array($data_type, array('varchar', 'text'), true)
+            && $textfilter !== null
+            && $textfilter !== ''
+            && $renderer_type['textfilter']);
+        $has_delimiter = ($data_type !== 'virtual' && $delimiter !== '' && $renderer_type['delimited']);
 
         callback_event_ref('meta_ui', 'validate_save', 0, $this->definition, $constraints);
         $validator = new \Textpattern\Validator\Validator($constraints);
@@ -371,16 +404,16 @@ class Field
             try {
                 safe_query('START TRANSACTION');
 
-                $table_name = $table_prefix . $data_type['type'];
+                $table_name = $table_prefix . $storage_type;
                 $txf = ($has_textfilter ? "$textfilter" : "NULL");
                 $dlm = ($has_delimiter ? "'$delimiter'" : "NULL");
 
                 if ($id) {
-                    $data_orig = safe_row('name, render', 'txp_meta', "id = $id");
+                    $data_orig = safe_row('name, render, data_type', 'txp_meta', "id = $id");
 
                     $ok = $data_orig ? safe_update('txp_meta',
                         "name        = '$name',
-                        data_type    = '".$data_type['type']."',
+                        data_type    = '$data_type',
                         render       = '$render',
                         family       = '$family',
                         textfilter   = $txf,
@@ -393,7 +426,7 @@ class Field
                 } else {
                     $ok = safe_insert('txp_meta',
                         "name        = '$name',
-                        data_type    = '".$data_type['type']."',
+                        data_type    = '$data_type',
                         render       = '$render',
                         family       = '$family',
                         textfilter   = $txf,
@@ -411,8 +444,8 @@ class Field
 
                     if (!safe_exists($table_name)) {
                         // Create destination table if required.
-                        $coltype = $data_type['type'];
-                        $colsize = $data_type['size'];
+                        $coltype = $storage_type;
+                        $colsize = $data_type_size;
                         $colspec = $coltype . ($colsize === null ? '' : '(' . $colsize . ')');
 
                         $table_def = "table_id tinyint(4) NOT NULL DEFAULT 0,
@@ -430,8 +463,12 @@ class Field
                     $cTypes = implode(',', $content_types);
 
                     if ($id) {
-                        $data_type_orig = isset($data_types[$render_orig]) ? $data_types[$render_orig] : $data_type;
-                        $table_name_orig = $table_prefix . $data_type_orig['type'];
+                        $data_type_orig = isset($render_types[$render_orig]) ? $render_types[$render_orig] : $renderer_type;
+                        $old_data_type = $data_orig['data_type'];
+                        $old_storage_type = isset($data_types[$old_data_type])
+                            ? $data_types[$old_data_type]['type']
+                            : $old_data_type;
+                        $table_name_orig = $table_prefix . $old_storage_type;
                         // Remove any content from tables of types no longer associated with this field.
                         if ($content_types) {
                             $idSelect = 'SELECT table_id, content_id FROM '.PFX."txp_meta_registry WHERE type_id IN ($cTypes)";
@@ -452,7 +489,9 @@ class Field
                         safe_delete('txp_meta_fieldsets', "meta_id = $id AND $out_types");
 
                         if ($table_name_orig !== $table_name) {
-                            $has_textfilter_orig = $data_type_orig['textfilter'];
+                            $has_textfilter_orig = (in_array($old_data_type, array('varchar', 'text'), true)
+                                && isset($render_types[$render_orig])
+                                && $data_type_orig['textfilter']);
                             // Migrate data from one type to another if necessary.
                             // N.B. Data loss may ensue! Caveat utilitor.
 
@@ -486,8 +525,8 @@ class Field
                     safe_insert($table_name, "meta_id = $id, content_id = -1, value_id = 0".$defaultClause);
 
                     // Iterate over newly inserted rows and run them through the textfilter if desired.
-                    if ($data_type['textfilter']) {
-                        $rows = safe_rows('content_id, value_id, value_raw', $table_name, "meta_id = $id");
+                    if ($renderer_type['textfilter']) {
+                        $rows = safe_rows('content_id, value_id, value_raw', $table_name, "meta_id = $id AND content_id <> 0");
 
                         foreach ($rows as $row) {
                             $filtered = \Txp::get('Textpattern\Textfilter\Registry')->filter(
@@ -513,7 +552,8 @@ class Field
                     // Write the options.
                     // @Todo What if the keys are altered? Data loss would occur as the named
                     // reference from the value table would break ties with the options table.
-                    safe_delete('txp_meta_options', "meta_id = $id");
+//                    safe_delete('txp_meta_options', "meta_id = $id");
+                    safe_delete($table_name, "table_id = 0 AND meta_id = $id AND content_id = 0");
                     $optionList = do_list($options, '\r\n');
                     $insertList = array();
                     $optLabelList = array();
@@ -530,15 +570,18 @@ class Field
                             $nv[1] = $nv[0];
                         }
 
-                        $nv[0] = $data_type['type'] === 'varchar' ? strtolower(sanitizeForUrl($nv[0])) : $idx;
+                        $nv[0] = strtolower(sanitizeForUrl($nv[0]));
 
-                        $insertList[] = "('$id', 'option', '$nv[0]', '$idx')";
-                        $optLabelList[$this->getOptionReference($nv[0])] = $nv[1];
+//                        $insertList[] = "('$id', 'option', '$nv[0]', '$idx')";
+                        $insertList[] = "(0, $id, 0, $idx, '$nv[0]')";
+                        $optLabelList[$this->getOptionReference($id, $idx)] = $nv[1];
                     }
 
                     if ($insertList) {
-                        $sql = 'INSERT INTO ' . safe_pfx('txp_meta_options') . ' VALUES' . implode(',', $insertList);
-                        safe_query($sql);
+//                        $sql = 'INSERT INTO ' . safe_pfx('txp_meta_options') . ' VALUES' . implode(',', $insertList);
+                        safe_query('INSERT INTO ' . safe_pfx($table_name) .
+                            ' (table_id, meta_id, content_id, value_id, value) VALUES' . implode(',', $insertList)
+                        );
                     }
 
                     // Add option labels to Textpack.
@@ -558,37 +601,34 @@ class Field
                         );
                     }
 
-                    // Add label to Textpack, renaming existing entry if $name_orig differs from $name.
-                    $orig_label_name = $this->getLabelReference($name_orig);
-                    $new_label_name = $this->getLabelReference($name);
+                    // Add label to Textpack.
+                    $label_reference = $this->getLabelReference($id, 0);
                     $done = safe_upsert(
                         'txp_lang',
                         array(
-                            'name'  => $new_label_name,
+                            'name'  => $label_reference,
                             'data'  => $labelStr,
                             'owner' => 'custom_field',
                         ),
                         array(
-                            'name'  => $orig_label_name,
+                            'name'  => $label_reference,
                             'event' => 'common',
                             'lang'  => $thisLang,
                         )
                     );
 
-                    // Add help to Textpack, renaming existing entry if $name_orig differs from $name.
-                    $orig_help_name = $this->getHelpReference($name_orig);
-                    $new_help_name = $this->getHelpReference($name);
-                    $orig_inline_help_name = $this->getHelpReference($name_orig, 'inline');
-                    $new_inline_help_name = $this->getHelpReference($name, 'inline');
+                    // Add help to Textpack.
+                    $help_reference = $this->getHelpReference($id, 0);
+                    $inline_help_reference = $this->getHelpReference($id, 0, 'inline');
                     $done = safe_upsert(
                         'txp_lang',
                         array(
-                            'name'  => $new_help_name,
+                            'name'  => $help_reference,
                             'data'  => $help,
                             'owner' => 'custom_field',
                         ),
                         array(
-                            'name'  => $orig_help_name,
+                            'name'  => $help_reference,
                             'event' => 'common',
                             'lang'  => $thisLang,
                         )
@@ -597,12 +637,12 @@ class Field
                     $done = safe_upsert(
                         'txp_lang',
                         array(
-                            'name'  => $new_inline_help_name,
+                            'name'  => $inline_help_reference,
                             'data'  => $inlineHelp,
                             'owner' => 'custom_field',
                         ),
                         array(
-                            'name'  => $orig_inline_help_name,
+                            'name'  => $inline_help_reference,
                             'event' => 'common',
                             'lang'  => $thisLang,
                         )
@@ -664,15 +704,16 @@ class Field
     public function delete()
     {
         $this_id = $this->get('id');
-        $label = $this->get('name');
-        $labelRefs[] = $this->getLabelReference($label);
-        $labelRefs[] = $this->getHelpReference($label);
-        $labelRefs[] = $this->getHelpReference($label, 'inline');
+        $labelRefs[] = $this->getLabelReference($this_id, 0);
+        $labelRefs[] = $this->getHelpReference($this_id, 0);
+        $labelRefs[] = $this->getHelpReference($this_id, 0, 'inline');
         $langClause = 'name IN (' . join(',', quote_list($labelRefs)) . ')';
 
         // @todo Transaction/rollback?
-        safe_delete('txp_meta_value_'.$this->dataType['type'], 'meta_id = '.$this_id);
-        safe_delete('txp_meta_options', 'meta_id = '.$this_id);
+        $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+        $storageType = $dataTypes[$this->definition['data_type']]['type'];
+        safe_delete('txp_meta_value_'.$storageType, 'meta_id = '.$this_id);
+//        safe_delete('txp_meta_options', 'meta_id = '.$this_id);
         safe_delete('txp_lang', $langClause);
         safe_delete('txp_meta', 'id = '.$this_id);
         safe_delete('txp_meta_fieldsets', 'meta_id = '.$this_id);
@@ -817,46 +858,43 @@ class Field
     }
 
     /**
-     * Fetch a label reference from the given name.
+     * Fetch a label reference from the field and value identifiers.
      *
-     * @param  string $name Key name upon which to base the label ref. Assumes doSlash() done
+     * @param  int    $meta_id  Field identifier
+     * @param  int    $value_id Value identifier
      * @return string       Label reference (txp_lang named key)
      */
 
-    public function getLabelReference($name)
+    public function getLabelReference($meta_id, $value_id)
     {
-        return $this->getLabelPrefix()
-//            . doSlash($this->sanitizeName($this->get('id'))). '_' 
-            . $this->sanitizeName($name);
+        return $this->getLabelPrefix() . intval($meta_id) . '_' . intval($value_id);
     }
 
     /**
-     * Fetch a help reference from the given name.
+     * Fetch a help reference from the field and value identifiers.
      *
-     * @param  string $name Key name upon which to base the help ref. Assumes doSlash() done
+     * @param  int    $meta_id  Field identifier
+     * @param  int    $value_id Value identifier
      * @param  string $type Flavour of pophelp to build (pophelp or inline)
      * @return string       Help reference (txp_lang named key)
      */
 
-    public function getHelpReference($name, $type = 'pophelp')
+    public function getHelpReference($meta_id, $value_id, $type = 'pophelp')
     {
-        return $this->getHelpPrefix($type)
-//            . doSlash($this->sanitizeName($this->get('id'))). '_' 
-            . $this->sanitizeName($name);
+        return $this->getHelpPrefix($type) . intval($meta_id) . '_' . intval($value_id);
     }
 
     /**
-     * Fetch an option reference from the given name.
+     * Fetch an option reference from the field and value identifiers.
      *
-     * @param  string $name Key name upon which to base the option ref. Assumes doSlash() done
+     * @param  int    $meta_id  Field identifier
+     * @param  int    $value_id Option value identifier
      * @return string       Option reference (txp_lang named key)
      */
 
-    public function getOptionReference($name)
+    public function getOptionReference($meta_id, $value_id)
     {
-        return $this->getOptionPrefix()
-//            . doSlash($this->sanitizeName($this->get('id'))) '_' 
-            . $this->sanitizeName($name);
+        return $this->getOptionPrefix() . intval($meta_id) . '_' . intval($value_id);
     }
 
     /**
@@ -872,13 +910,20 @@ class Field
     }
 
     /**
-     * Determine if the field has been nominated for textfilter capability.
+     * Determine whether this field uses a textfilter.
      *
      * @return bool
      */
 
     public function hasTextfilter()
     {
+        if (!in_array($this->get('data_type'), array('varchar', 'text'), true)
+            || !isset($this->definition['textfilter'])
+            || $this->definition['textfilter'] === ''
+        ) {
+            return false;
+        }
+
         return empty($this->dataType['textfilter']) ? false : true;
     }
 
@@ -909,10 +954,12 @@ class Field
         $id = 'custom-' . $num;
         $class = 'custom-field ' . $id;
         $fieldCol = $this->getValueField();
-        $labelRef = $this->getLabelReference($label);
-        $help = $this->getHelpReference($label);
-        $inlineHelp = $this->getHelpReference($label, 'inline');
+        $labelRef = $this->getLabelReference($num, 0);
+        $help = $this->getHelpReference($num, 0);
+        $inlineHelp = $this->getHelpReference($num, 0, 'inline');
         $type = $this->get('render');
+        $isVirtual = $this->get('data_type') === 'virtual' || $type === 'virtual';
+        $type = $isVirtual ? 'textArea' : $type;
         $options = array();
         $thisContent = array();
 
@@ -925,7 +972,7 @@ class Field
         }
 
         if (isset($this->dataType['options']) && $this->dataType['options'] === true) {
-            $options = safe_rows('name', 'txp_meta_options', "meta_id='" . $num . "' AND type='option' ORDER BY ordinal");
+            $options = $this->loadOptions()->get('options');
         }
 
         switch ($type) {
@@ -946,7 +993,7 @@ class Field
                 $vals = array();
 
                 foreach ($options as $idx => $opt) {
-                    $vals[$opt['name']] = gTxt($this->getOptionReference($opt['name']));
+                    $vals[$opt['name']] = gTxt($this->getOptionReference($num, $opt['value_id']));
                 }
 
                 $widget = \Txp::get('\Textpattern\UI\RadioSet', $name, $vals, implode('', $thisContent));
@@ -961,7 +1008,7 @@ class Field
                 $vals = array();
 
                 foreach ($options as $idx => $opt) {
-                    $vals[$opt['name']] = gTxt($this->getOptionReference($opt['name']));
+                    $vals[$opt['name']] = gTxt($this->getOptionReference($num, $opt['value_id']));
                 }
 
                 // @todo Beef up tags with some form of wraptag? ul/li would be handy here.
@@ -972,7 +1019,7 @@ class Field
                 $vals = array();
 
                 foreach ($options as $idx => $opt) {
-                    $vals[$opt['name']] = gTxt($this->getOptionReference($opt['name']));
+                    $vals[$opt['name']] = gTxt($this->getOptionReference($num, $opt['value_id']));
                 }
 
                 $widget = \Txp::get('\Textpattern\UI\Select', $name, $vals, $thisContent)
@@ -986,11 +1033,10 @@ class Field
 
                 break;
             case 'textArea':
-            case 'virtual':
                 $widget = \Txp::get('\Textpattern\UI\Textarea', $name, implode('', $thisContent))
                     ->setAtts($atts + array(
                         'id'   => $id,
-                        'readonly' => $type == 'virtual',
+                        'readonly' => $isVirtual,
                     ));
                 break;
             case 'date':

@@ -42,6 +42,7 @@ if ($event == 'meta') {
         'name',
         'labelStr',
         'content_type',
+        'data_type',
         'render',
         'default',
         'family',
@@ -54,10 +55,13 @@ if ($event == 'meta') {
         'expire_now',
     );
 
-    global $all_content_types, $all_render_types;
+    global $all_content_types, $all_data_types, $all_render_types;
     $all_content_types = Txp::get('\Textpattern\Meta\ContentType')->getItem('label', array(), 'id');
-    $dataMap = Txp::get('\Textpattern\Meta\DataType')->get();
+    $dataTypeObj = Txp::get('\Textpattern\Meta\DataType');
+    $dataMap = $dataTypeObj->getRenderers();
     $all_render_types = array_combine(array_keys($dataMap), array_keys($dataMap));
+    $dataMap = $dataTypeObj->getDataTypes();
+    $all_data_types = array_combine(array_keys($dataMap), array_keys($dataMap));
 
     $available_steps = array(
         'meta_list'          => false,
@@ -372,14 +376,16 @@ TODO: constraints
 
 function meta_edit($message = '')
 {
-    global $vars, $event, $step, $txp_user, $all_content_types, $all_render_types;
+    global $vars, $event, $step, $txp_user, $all_content_types, $all_data_types, $all_render_types;
 
     pagetop(gTxt('tab_meta'), $message);
 
     extract(array_map('assert_string', gpsa($vars)));
 
     $dataTypeObj = Txp::get('\Textpattern\Meta\DataType');
-    $data_types = $dataTypeObj->get();
+    $data_types = $dataTypeObj->getDataTypes();
+    $render_types = $dataTypeObj->getRenderers();
+
     $textfilter_types = $dataTypeObj->getBy('textfilter');
     $option_types = $dataTypeObj->getBy('options');
     $delimited_types = $dataTypeObj->getBy('delimited');
@@ -407,10 +413,15 @@ function meta_edit($message = '')
 
             extract($rs);
 
-            $label_ref = $cf->getLabelReference($name);
-            $help_ref = $cf->getHelpReference($name);
-            $inline_help_ref = $cf->getHelpReference($name, 'inline');
-            $has_textfilter = ($textfilter !== null && isset($data_types[$render]) && $data_types[$render]['textfilter'] !== '');
+            if ($render === 'virtual') {
+                $render = 'textArea';
+                $data_type = 'virtual';
+            }
+
+            $label_ref = $cf->getLabelReference($id, 0);
+            $help_ref = $cf->getHelpReference($id, 0);
+            $inline_help_ref = $cf->getHelpReference($id, 0, 'inline');
+            $has_textfilter = ($textfilter !== null && isset($render_types[$render]) && $render_types[$render]['textfilter'] !== '');
 //            $table_name = 'txp_meta_value_' . txpspecialchars($data_type);
             $ts = safe_strtotime((string)$created);
 
@@ -418,8 +429,13 @@ function meta_edit($message = '')
             $options = $cf->get('options');
             $content_types = safe_column_num('type_id', 'txp_meta_fieldsets', "meta_id = $id");
         }
+
+        if (!isset($data_type) || !isset($all_data_types[$data_type])) {
+            $data_type = $dataTypeObj->getDefaultType($render);
+        }
     } else {
         $render = 'textInput';
+        $data_type = $dataTypeObj->getDefaultType($render);
     }
 
     $optionList = array();
@@ -431,6 +447,7 @@ function meta_edit($message = '')
     $textfilter_map = implode("','", $textfilter_types);
     $delimiter_map = implode("','", $delimited_types);
     $option_map = implode("','", $option_types);
+    $renderers_by_data_type = json_encode($dataTypeObj->getRenderersByDataType(), TEXTPATTERN_JSON);
 
     if (has_privs('meta')) {
         $caption = gTxt(($is_edit) ? 'edit_meta' : 'create_meta');
@@ -441,6 +458,7 @@ function meta_edit($message = '')
 var textfilter_map = ['{$textfilter_map}'];
 var delimiter_map = ['{$delimiter_map}'];
 var option_map = ['{$option_map}'];
+var renderersForDataType = {$renderers_by_data_type};
 EOJS
         );
         echo form(
@@ -459,6 +477,11 @@ EOJS
                 'content_types',
                 selectInput('content_types', $all_content_types, $content_types, false, '', 'content_types'),
                 'content_type', '', array('class' => 'txp-form-field edit-meta-content-type')
+            ).
+            inputLabel(
+                'data_type',
+                selectInput('data_type', $all_data_types, $data_type, false, '', 'data_type'),
+                'data_type', '', array('class' => 'txp-form-field edit-meta-data-type')
             ).
             inputLabel(
                 'render',

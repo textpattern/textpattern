@@ -297,9 +297,9 @@ class ContentType implements \IteratorAggregate, \Textpattern\Container\Reusable
         extract($data);
         unset($data['id'], $data['meta'], $data['meta1']);
         $id = isset($id) ? (int)$id : 0;
-        $meta = !empty($meta) ? array_filter(array_map('intval', (array)$meta)) : array();
-        $meta1 = !empty($meta1) ? array_filter(array_map('intval', (array)$meta1)) : array();
-        $meta = array_merge($meta, $meta1);
+        $meta = !empty($meta) ? array_fill_keys(array_filter(array_map('intval', (array)$meta)), 0) : array();
+        $meta1 = !empty($meta1) ? array_fill_keys(array_filter(array_map('intval', (array)$meta1)), 1) : array();
+        $meta = $meta1 + $meta;
         // TODO: validate data
 
         if (empty($id)) {
@@ -315,7 +315,7 @@ class ContentType implements \IteratorAggregate, \Textpattern\Container\Reusable
                 $this->register($id, $data);
             }
             
-            \Txp::get('\Textpattern\Meta\FieldSet', $id)->update($meta, null, $meta1);
+            \Txp::get('\Textpattern\Meta\FieldSet', $id)->update($meta, null, true);
         }
 
         return $ok;

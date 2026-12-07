@@ -4688,7 +4688,7 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
     );
 
     if ($delimited === null) {
-        $dataTypeMap = \Txp::get('\Textpattern\Meta\DataType')->get();
+        $dataTypeMap = \Txp::get('\Textpattern\Meta\DataType')->getRenderers();
 
         foreach ($dataTypeMap as $k => $def) {
             if ($def['delimited']) {
@@ -4718,9 +4718,12 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
                 $no = $custom['by_name'][$k];
                 $unique = !in_array($custom['by_callback'][$no], $delimited);
                 $dlm = $custom['by_delimiter'][$no];
-                $tableName = PFX.'txp_meta_value_' . $custom['by_type'][$no];
+                $dataType = $custom['by_type'][$no];
+                $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+                $storageType = isset($dataTypes[$dataType]) ? $dataTypes[$dataType]['type'] : $dataType;
+                $tableName = PFX.'txp_meta_value_' . $storageType;
 //                $idColumn = $custom['by_column'][$no];
-                $virtual = $custom['by_callback'][$no] == 'virtual';
+                $virtual = $dataType === 'virtual' || $custom['by_callback'][$no] === 'virtual';
 
                 if ($virtual) {
                     if (!isset($virtuals[$no])) {

@@ -42,6 +42,7 @@ class FieldSet implements \IteratorAggregate
      */
 
     protected static $collection = array();
+    protected static $fields = null;
 
     /**
      * Filtered collection of Meta_Field entities by content type.
@@ -64,6 +65,10 @@ class FieldSet implements \IteratorAggregate
 
     public function __construct($type = null, $content_id = null)
     {
+        if (!isset(static::$fields)) {
+            static::$fields = safe_column('id', 'txp_meta');
+        }
+
         if (isset($content_id)) {
             list($content_id, $table) = (array)$content_id + array(1 => null);
         }
@@ -73,7 +78,7 @@ class FieldSet implements \IteratorAggregate
         $this->table = $table = isset($table) ? intval($table) : null;
 
         if ($type === null) {
-            $types = safe_column_num('id', 'txp_meta');
+            $types = static::$fields;
         } elseif (is_string($type)) {
             $types = implode(',', \Txp::get('\Textpattern\Meta\ContentType')->getEntities($type));
             $types = $types ? safe_column_num('meta_id', 'txp_meta_fieldsets', "type_id IN ($types)") : array();
@@ -81,7 +86,7 @@ class FieldSet implements \IteratorAggregate
             $this->type = $type = \Txp::get('\Textpattern\Meta\ContentType')->getEntity($type);
             $types = $type ? safe_column(array('meta_id', 'optional'), 'txp_meta_fieldsets', "type_id = $type") : array();
         } elseif (is_array($type)) {
-            $types = array_filter(array_map('intval', $type));
+            $types = array_map('intval', $type);
         } else {
             $types = array();
         }
@@ -91,7 +96,7 @@ class FieldSet implements \IteratorAggregate
             $types = array_fill_keys($types, 0);
         }
 
-        $this->typeKeys = $types;
+        $this->typeKeys = $types = array_intersect_key($types, static::$fields);
 
         if ($type && $content_id) {
             $types = array_filter($types, function ($optional) {
@@ -215,8 +220,11 @@ class FieldSet implements \IteratorAggregate
             }
         }
 
+        $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+
         foreach ($this->filterCollection as $id => $def) {
-            $cf_type = $def->get('data_type');
+            $cf_type_key = $def->get('data_type');
+            $cf_type = $dataTypes[$cf_type_key]['type'];
             $cf_name = $def->get('name');
             $cf_delimiter = $def->get('delimiter');
             $custom_x = "custom_{$id}";
@@ -234,7 +242,7 @@ class FieldSet implements \IteratorAggregate
                 $raw[] = '';
             }
 
-            $filter = $def->get('textfilter');
+            $filter = $def->hasTextfilter() ? $def->get('textfilter') : null;
 
             foreach ($raw as $rawVal) {
                 $cooked = $filter === null ? $rawVal : \Txp::get('Textpattern\Textfilter\Registry')->filter(
@@ -250,8 +258,11 @@ class FieldSet implements \IteratorAggregate
 
             $out[$cf_name] = implode((string)$cf_delimiter, $out[$cf_name]);
 
-            if ($def->get('render') == 'virtual') {
+            if ($cf_type_key === 'virtual' || $def->get('render') === 'virtual') {
                 unset($cfq[$cf_type][$id]);
+                if (empty($cfq[$cf_type])) {
+                    unset($cfq[$cf_type]);
+                }
 
                 if ($showonly && !empty($content_id)) {
                     $query = implode('', $def->loadContent()->getContent());
@@ -297,11 +308,14 @@ class FieldSet implements \IteratorAggregate
     public function update($metaId = null, $newType = null, $opts = null)
     {
         if ($metaId !== null) {
-            $metaId = is_int($metaId) ? array($metaId) : array_map('intval', do_list_unique($metaId));
-            $metaId = $metaId ? safe_column('id', 'txp_meta', 'id IN ('.implode(',', $metaId).')') : array();
-            $metaId = array_fill_keys($metaId, null);
+            if ($opts !== true || !is_array($metaId)) {
+                $metaId = is_int($metaId) ? array($metaId) : array_map('intval', do_list_unique($metaId));
+                $metaId = array_fill_keys(array_filter($metaId), 0);
+            }
 
-            if (isset($opts)) {
+            $metaId = $metaId ? array_intersect_key($metaId, static::$fields) : array();
+
+            if (isset($opts) && $opts !== true) {
                 $opts_array = is_array($opts);
                 foreach ($metaId as $id => $val) {
                     $metaId[$id] = intval($opts_array ? in_array($id, $opts) : !!$opts);
@@ -403,9 +417,11 @@ class FieldSet implements \IteratorAggregate
             if ($deleteQuery && $table_id) {
                 // Delete the values of the appropriate custom field table based on its data type.
                 $deleted = array();
+                $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
 
                 foreach ($this->filterCollection as $def) {
-                    $tableName = 'txp_meta_value_'.$def->get('data_type');
+                    $dataType = $def->get('data_type');
+                    $tableName = 'txp_meta_value_'.$dataTypes[$dataType]['type'];
 
                     if (isset($deleted[$tableName])) {
                         continue;
@@ -418,7 +434,7 @@ class FieldSet implements \IteratorAggregate
 
             if ($contentId === null) {
                 safe_delete('txp_meta_fieldsets', "type_id = {$contentType}{$metaQuery}");
-                $metaQuery = str_replace('meta_id', '-meta_id', $metaQuery);
+                $metaQuery = str_replace('meta_id', 'ABS(meta_id)', $metaQuery);
                 $this->typeKeys = $metaId === null ? array() : array_diff_key($this->typeKeys, $metaId);
             }
 

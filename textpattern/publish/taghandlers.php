@@ -2866,11 +2866,14 @@ function custom_field($atts = array(), $thing = null, $if = false)
                 //Txp::get('\Textpattern\Meta\ContentType')->getItem('fields', array(), 'id');
             }
             // TODO: replace with a type-specific function.
-            $tableName = 'txp_meta_value_' . $customFields[$type]['by_type'][$no];
+            $dataType = $customFields[$type]['by_type'][$no];
+            $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+            $storageType = isset($dataTypes[$dataType]) ? $dataTypes[$dataType]['type'] : $dataType;
+            $tableName = 'txp_meta_value_' . $storageType;
             $tables = Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap($type);
             $table_id = isset($tables['id']) ? $tables['id'] : 0;
             $table = isset($tables['table']) ? $tables['table'] : false;
-            $virtual = $customFields[$type]['by_callback'][$no] == 'virtual';
+            $virtual = $dataType === 'virtual' || $customFields[$type]['by_callback'][$no] === 'virtual';
             $where = $virtual ?
                 "meta_id = $no AND content_id = -1 LIMIT 1" :
                 "meta_id = $no AND (table_id = $table_id AND content_id = $id) ORDER BY value_id";

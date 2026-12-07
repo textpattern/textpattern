@@ -36,135 +36,107 @@ namespace Textpattern\Meta;
 class DataType implements \IteratorAggregate
 {
     /**
-     * Default data field map. May be altered by plugins.
-     *
-     * Each entry comprises:
-     *  type        : (string) database field type
-     *  size        : (int) database field size (width). null = system defined
-     *  textfilter  : (bool) whether the field can accept Textfiltered content
-     *  options     : (bool) whether the field is made of a set of options (e.g. select list)
-     *  delimited   : (bool) whether the field content requires a delimiter between stored values
-     *  constraints : (array) The constraint object names that apply to this data type
+     * Data type identifiers and their SQL storage types and column sizes.
+     * The virtual data type is backed by varchar storage.
      *
      * @var array
-     * @todo Could (should?) be an array of DataType objects.
      */
     protected $dataTypeMap = array(
+        'date'     => array('type' => 'date', 'size' => null),
+        'datetime' => array('type' => 'datetime', 'size' => null),
+        'int'      => array('type' => 'int', 'size' => 12),
+        'text'     => array('type' => 'text', 'size' => null),
+        'time'     => array('type' => 'time', 'size' => null),
+        'tinyint'  => array('type' => 'tinyint', 'size' => 2),
+        'varchar'  => array('type' => 'varchar', 'size' => 7500),
+        'virtual'  => array('type' => 'varchar', 'size' => 7500),
+    );
+
+    /**
+     * Renderer behavior, independent from storage type.
+     *
+     * @var array
+     */
+    protected $rendererMap = array(
         'checkbox' => array(
-            'type'        => 'tinyint',
-            'size'        => 2,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('MinSelected'),
         ),
         'checkboxSet' => array(
-            'type'        => 'varchar',
-            'size'        => 255,
             'textfilter'  => false,
             'options'     => true,
             'delimited'   => true,
             'constraints' => array('MinSelected', 'MaxSelected'),
         ),
         'date' => array(
-            'type'        => 'date',
-            'size'        => null,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('Min', 'Max'),
         ),
         'dateTime' => array(
-            'type'        => 'datetime',
-            'size'        => null,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('Min', 'Max'),
         ),
         'multiSelect' => array(
-            'type'        => 'varchar',
-            'size'        => 255,
             'textfilter'  => true,
             'options'     => true,
             'delimited'   => true,
             'constraints' => array('MinSelected', 'MaxSelected'),
         ),
         'number' => array(
-            'type'        => 'int',
-            'size'        => 12,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('Min', 'Max', 'Step'),
         ),
         'onOffRadio' => array(
-            'type'        => 'tinyint',
-            'size'        => 2,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
             'constraints' => false,
         ),
         'radioSet' => array(
-            'type'        => 'tinyint',
-            'size'        => 2,
             'textfilter'  => false,
             'options'     => true,
             'delimited'   => false,
             'constraints' => false,
         ),
         'range' => array(
-            'type'        => 'int',
-            'size'        => 12,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('Min', 'Max', 'Step'),
         ),
         'selectInput' => array(
-            'type'        => 'varchar',
-            'size'        => 255,
             'textfilter'  => true,
             'options'     => true,
             'delimited'   => false,
             'constraints' => array('MinSelected'),
         ),
         'textArea' => array(
-            'type'        => 'text',
-            'size'        => null,
             'textfilter'  => true,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('MinLength', 'MaxLength'),
         ),
         'textInput' => array(
-            'type'        => 'varchar',
-            'size'        => 7500,
             'textfilter'  => true,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('MinLength', 'MaxLength'),
         ),
         'time' => array(
-            'type'        => 'time',
-            'size'        => null,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
             'constraints' => array('Min', 'Max'),
         ),
         'yesNoRadio' => array(
-            'type'        => 'tinyint',
-            'size'        => 2,
-            'textfilter'  => false,
-            'options'     => false,
-            'delimited'   => false,
-            'constraints' => false,
-        ),
-        'virtual' => array(
-            'type'        => 'varchar',
-            'size'        => 7500,
             'textfilter'  => false,
             'options'     => false,
             'delimited'   => false,
@@ -173,7 +145,45 @@ class DataType implements \IteratorAggregate
     );
 
     /**
-     * Data types grouped by other columns.
+     * Default data type used when a new field is created with a renderer.
+     *
+     * @var array
+     */
+    protected $defaultTypeMap = array(
+        'checkbox' => 'tinyint',
+        'checkboxSet' => 'varchar',
+        'date' => 'date',
+        'dateTime' => 'datetime',
+        'multiSelect' => 'varchar',
+        'number' => 'int',
+        'onOffRadio' => 'tinyint',
+        'radioSet' => 'tinyint',
+        'range' => 'int',
+        'selectInput' => 'varchar',
+        'textArea' => 'text',
+        'textInput' => 'varchar',
+        'time' => 'time',
+        'yesNoRadio' => 'tinyint',
+    );
+
+    /**
+     * Renderers available for each data type in the field editor.
+     *
+     * @var array
+     */
+    protected $renderersByDataType = array(
+        'date' => array('date', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
+        'datetime' => array('dateTime', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
+        'int' => array('number', 'range', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
+        'text' => array('textArea', 'textInput'),
+        'time' => array('time', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
+        'tinyint' => array('checkbox', 'onOffRadio', 'yesNoRadio', 'radioSet'),
+        'varchar' => array('textInput', 'textArea', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
+        'virtual' => array('textArea'),
+    );
+
+    /**
+     * Renderer names grouped by renderer attributes.
      *
      * @var array
      */
@@ -187,10 +197,8 @@ class DataType implements \IteratorAggregate
     /**
      * General constructor for the map.
      *
-     * The map can be extended with a 'txp.meta > data.types' callback event.
-     * Callback functions get passed three arguments: '$event', '$step' and
-     * '$meta_list'. The third parameter contains a reference to an array of
-     * 'html_renderer => data_type' attributes.
+     * The renderer map can be extended with a 'txp.meta > data.types' callback
+     * event. Legacy plugin definitions may still include 'type' and 'size'.
      *
      * @param array List of meta data keys to exclude
      */
@@ -200,16 +208,37 @@ class DataType implements \IteratorAggregate
         $map = $this->get($exclude);
 
         callback_event_ref('txp.meta', 'data.types', 0, $map);
+
+        foreach ($map as $renderer => $definition) {
+            if (isset($this->rendererMap[$renderer])) {
+                continue;
+            }
+
+            $type = isset($definition['type']) ? $definition['type'] : 'varchar';
+            $size = isset($definition['size']) ? $definition['size'] : null;
+
+            if (!is_string($type) || $type === '') {
+                throw new \InvalidArgumentException('A custom field renderer must define a valid storage type.');
+            }
+
+            if (!isset($this->dataTypeMap[$type])) {
+                $this->dataTypeMap[$type] = array('type' => $type, 'size' => $size);
+            }
+
+            unset($definition['type'], $definition['size']);
+            $this->rendererMap[$renderer] = $definition;
+            $this->defaultTypeMap[$renderer] = $type;
+        }
     }
 
     /**
-     * Return meta data field types and their associated properties.
+     * Return storage types and their column sizes.
      *
-     * @param  string|array $exclude List of meta data keys to exclude
-     * @return array        A meta data types map array
+     * @param  string|array $exclude List of storage types to exclude
+     * @return array        A storage type map array
      */
 
-    public function get($exclude = array())
+    public function getDataTypes($exclude = array())
     {
         $map = $this->dataTypeMap;
 
@@ -225,11 +254,76 @@ class DataType implements \IteratorAggregate
     }
 
     /**
-     * Return meta data field names that match the given column attribute.
+     * Return renderer definitions and their behavior.
      *
-     * @param  string       $column  Data type attribute to fetch
-     * @param  string|array $exclude List of meta data types to exclude
-     * @return array        Data types with the given attribute set true, less exclusions
+     * @param  string|array $exclude List of renderer keys to exclude
+     * @return array        A renderer map
+     */
+
+    public function getRenderers($exclude = array())
+    {
+        $map = $this->rendererMap;
+
+        if (!is_array($exclude)) {
+            $exclude = do_list($exclude);
+        }
+
+        foreach ($exclude as $remove) {
+            unset($map[(string)$remove]);
+        }
+
+        return $map;
+    }
+
+    /**
+     * Return the default storage type for a renderer.
+     *
+     * @param  string $renderer Renderer key
+     * @return string|null
+     */
+
+    public function getDefaultType($renderer)
+    {
+        return isset($this->defaultTypeMap[$renderer]) ? $this->defaultTypeMap[$renderer] : null;
+    }
+
+    /**
+     * Return renderers available for each data type in the field editor.
+     *
+     * @return array
+     */
+
+    public function getRenderersByDataType()
+    {
+        return $this->renderersByDataType;
+    }
+
+    /**
+     * Return the legacy renderer map including default type and size values.
+     *
+     * @param  string|array $exclude List of renderer keys to exclude
+     * @return array
+     */
+
+    public function get($exclude = array())
+    {
+        $map = array();
+
+        foreach ($this->getRenderers($exclude) as $renderer => $definition) {
+            $type = $this->getDefaultType($renderer);
+            $storage = isset($this->dataTypeMap[$type]) ? $this->dataTypeMap[$type] : array('type' => $type, 'size' => null);
+            $map[$renderer] = array('type' => $storage['type'], 'size' => $storage['size']) + $definition;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Return renderer names that match the given attribute.
+     *
+     * @param  string       $column  Renderer attribute to fetch
+     * @param  string|array $exclude List of renderer names to exclude
+     * @return array        Renderer names with the given attribute set true
      */
 
     public function getBy($column, $exclude = array())
@@ -238,10 +332,10 @@ class DataType implements \IteratorAggregate
 
         if (array_key_exists($column, $this->typesBy)) {
             if (empty($this->typesBy[$column])) {
-                $map = $this->dataTypeMap;
+                $map = $this->rendererMap;
 
                 foreach ($map as $key => $data_type) {
-                    if ($data_type[$column]) {
+                    if (!empty($data_type[$column])) {
                         $this->typesBy[$column][] = $key;
                     }
                 }
@@ -268,6 +362,6 @@ class DataType implements \IteratorAggregate
     #[\ReturnTypeWillChange]
     public function getIterator()
     {
-        return new \ArrayIterator($this->dataTypeMap);
+        return new \ArrayIterator($this->get());
     }
 }

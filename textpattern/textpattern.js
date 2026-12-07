@@ -394,7 +394,7 @@ jQuery.fn.txpMultiEditForm = function (method, opt) {
                 }
 
                 $this.toggleClass(opt.filteredClass, !$(this).prop('checked'));
-            }).change();
+            });
         }
 
         if (method && methods[method]) {
@@ -2596,8 +2596,47 @@ textpattern.Route.add('plugin', function () {
 
 // Metastore panel.
 
-textpattern.Route.add('meta', function ()
+textpattern.Route.add('meta.meta_edit', function ()
 {
+    var knownRenderers = [];
+
+    $.each(renderersForDataType, function (dataType, renderers) {
+        $.each(renderers, function (index, renderer) {
+            if ($.inArray(renderer, knownRenderers) === -1) {
+                knownRenderers.push(renderer);
+            }
+        });
+    });
+
+    function updateRenderers(dataType)
+    {
+        var renderers = renderersForDataType[dataType];
+
+        if (!renderers) {
+            $('#render option').prop('disabled', false);
+            return;
+        }
+
+        var $render = $('#render');
+        var current = $render.val();
+        var currentIsKnown = $.inArray(current, knownRenderers) > -1;
+
+        $render.find('option').each(function () {
+            var renderer = $(this).val();
+            var compatible = $.inArray(renderer, renderers) > -1;
+
+            if ($.inArray(renderer, knownRenderers) === -1) {
+                compatible = true;
+            }
+
+            $(this).prop('disabled', !compatible);
+        });
+
+        if (currentIsKnown && $.inArray(current, renderers) === -1) {
+            $render.val(renderers[0]);
+        }
+    }
+
     $('#render').change(function (e)
     {
         var meVal = $(this).val();
@@ -2605,7 +2644,7 @@ textpattern.Route.add('meta', function ()
 
         // Don't want Textfilter information to be submitted if there
         // are no filters available for the selected type.
-        if ($.inArray(meVal, textfilter_map) > -1) {
+        if ($.inArray($('#data_type').val(), ['varchar', 'text']) > -1 && $.inArray(meVal, textfilter_map) > -1) {
             edTxf.show().find('select').removeAttr('disabled');
         } else {
             edTxf.hide().find('select').prop('disabled', 'true');
@@ -2617,12 +2656,21 @@ textpattern.Route.add('meta', function ()
             $('.edit-meta-options').hide();
         }
 
-        if ($.inArray(meVal, delimiter_map) > -1) {
+        if ($('#data_type').val() !== 'virtual' && $.inArray(meVal, delimiter_map) > -1) {
             $('.edit-meta-delimiter').show();
         } else {
             $('.edit-meta-delimiter').hide();
         }
-    }).change();
+    });
+
+    $('#data_type').change(function (e)
+    {
+        updateRenderers($(this).val());
+        $('#render').change();
+    });
+
+    updateRenderers($('#data_type').val());
+    $('#render').change();
 
     $('#labelStr').change(function (e)
     {
