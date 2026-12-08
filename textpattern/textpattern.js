@@ -2599,6 +2599,54 @@ textpattern.Route.add('plugin', function () {
 textpattern.Route.add('meta.meta_edit', function ()
 {
     var knownRenderers = [];
+    var $optionSet = $('.edit-meta-options');
+    var $optionRows = $optionSet.find('.edit-meta-options-rows');
+    var $optionTemplate = $optionRows.children('.edit-meta-option').first().clone();
+    var nextOptionIndex = parseInt($optionSet.attr('data-next-index'), 10) || 0;
+
+    $('#meta_details').on('input change', '#meta-default-input input, #meta-default-input textarea, [name^="options[value]"]', function ()
+    {
+        this._metaPreservedValue = this.value;
+
+        if (this.name === 'default' && (this.type !== 'radio' || this.checked)) {
+            document.getElementById('meta-default-input')._metaPreservedValue = this.value;
+        }
+    });
+
+    $optionSet.on('click', '.edit-meta-option-add', function ()
+    {
+        var $row = $optionTemplate.clone();
+        var oldIndex = $row.attr('data-index');
+
+        $row.attr('data-index', nextOptionIndex);
+        $row.find('input, textarea').each(function ()
+        {
+            var $input = $(this);
+            var name = $input.attr('name');
+
+            if (name) {
+                $input.attr('name', name.replace(/\[(value|label)\]\[[^\]]+\]$/, '[$1][' + nextOptionIndex + ']'));
+            }
+
+            $input.attr('id', $input.attr('id').replace('-' + oldIndex, '-' + nextOptionIndex)).val('');
+        });
+        $row.find('label[for]').each(function ()
+        {
+            $(this).attr('for', $(this).attr('for').replace('-' + oldIndex, '-' + nextOptionIndex));
+        });
+        $row.find('[name^="options[value]"]').each(function ()
+        {
+            updateMetaValueInput(this, $('#data_type').val());
+        });
+        $optionRows.append($row);
+        nextOptionIndex++;
+        $optionSet.attr('data-next-index', nextOptionIndex);
+    });
+
+    $optionSet.on('click', '.edit-meta-option-remove', function ()
+    {
+        $(this).closest('.edit-meta-option').remove();
+    });
 
     $.each(renderersForDataType, function (dataType, renderers) {
         $.each(renderers, function (index, renderer) {
@@ -2637,6 +2685,75 @@ textpattern.Route.add('meta.meta_edit', function ()
         }
     }
 
+    function updateMetaValueInput(input, dataType)
+    {
+        if (!input) {
+            return;
+        }
+
+        var settings = metaValueInputTypes[dataType] || {type: 'text'};
+        var isTextarea = settings.type === 'textarea';
+        var $input = $(input);
+        var currentValue = input._metaPreservedValue !== undefined ? input._metaPreservedValue : $input.val();
+        var currentType = $input.is('textarea') ? 'textarea' : $input.attr('type');
+
+        if (currentType === settings.type) {
+            if (!isTextarea) {
+                if (settings.step) {
+                    $input.attr('step', settings.step);
+                } else {
+                    $input.removeAttr('step');
+                }
+            }
+
+            return;
+        }
+
+        var replacement = document.createElement(isTextarea ? 'textarea' : 'input');
+
+        $.each(input.attributes, function ()
+        {
+            if ($.inArray(this.name, ['type', 'step', 'value']) > -1 ||
+                (!isTextarea && $.inArray(this.name, ['rows', 'cols']) > -1) ||
+                (isTextarea && this.name === 'size')) {
+                return;
+            }
+
+            replacement.setAttribute(this.name, this.value);
+        });
+
+        if (!isTextarea) {
+            replacement.setAttribute('type', settings.type);
+
+            if (settings.step) {
+                replacement.setAttribute('step', settings.step);
+            }
+        }
+
+        replacement.value = currentValue;
+        replacement._metaPreservedValue = currentValue;
+        $input.replaceWith(replacement);
+    }
+
+    function updateMetaDefaultInput(dataType)
+    {
+        var $container = $('#meta-default-input');
+
+        if ($container.length) {
+            updateMetaValueInput($container.find('input, textarea')[0], dataType);
+        }
+    }
+
+    function updateMetaValueInputs(dataType)
+    {
+        updateMetaDefaultInput(dataType);
+
+        $optionRows.find('[name^="options[value]"]').each(function ()
+        {
+            updateMetaValueInput(this, dataType);
+        });
+    }
+
     $('#render').change(function (e)
     {
         var meVal = $(this).val();
@@ -2651,9 +2768,9 @@ textpattern.Route.add('meta.meta_edit', function ()
         }
 
         if ($.inArray(meVal, option_map) > -1) {
-            $('.edit-meta-options').show();
+            $optionSet.show().find(':input').prop('disabled', false);
         } else {
-            $('.edit-meta-options').hide();
+            $optionSet.hide().find(':input').prop('disabled', true);
         }
 
         if ($('#data_type').val() !== 'virtual' && $.inArray(meVal, delimiter_map) > -1) {
@@ -2667,10 +2784,12 @@ textpattern.Route.add('meta.meta_edit', function ()
     {
         updateRenderers($(this).val());
         $('#render').change();
+        updateMetaValueInputs($(this).val());
     });
 
     updateRenderers($('#data_type').val());
     $('#render').change();
+    updateMetaValueInputs($('#data_type').val());
 
     $('#labelStr').change(function (e)
     {

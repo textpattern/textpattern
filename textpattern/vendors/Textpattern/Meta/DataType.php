@@ -37,19 +37,36 @@ class DataType implements \IteratorAggregate
 {
     /**
      * Data type identifiers and their SQL storage types and column sizes.
-     * The virtual data type is backed by varchar storage.
+     * The tinyint and virtual data types are backed by tinyint and varchar storage.
      *
      * @var array
      */
     protected $dataTypeMap = array(
         'date'     => array('type' => 'date', 'size' => null),
         'datetime' => array('type' => 'datetime', 'size' => null),
+        'float'    => array('type' => 'float', 'size' => null),
         'int'      => array('type' => 'int', 'size' => 12),
         'text'     => array('type' => 'text', 'size' => null),
         'time'     => array('type' => 'time', 'size' => null),
-        'tinyint'  => array('type' => 'tinyint', 'size' => 2),
+        'tinyint'  => array('type' => 'tinyint', 'size' => null),
         'varchar'  => array('type' => 'varchar', 'size' => 7500),
         'virtual'  => array('type' => 'varchar', 'size' => 7500),
+    );
+
+    /**
+     * Input controls used for Default and option values.
+     *
+     * @var array
+     */
+    protected $inputTypeMap = array(
+        'date'     => array('type' => 'date'),
+        'datetime' => array('type' => 'datetime-local'),
+        'float'    => array('type' => 'number', 'step' => 'any'),
+        'int'      => array('type' => 'number', 'step' => '1'),
+        'text'     => array('type' => 'textarea'),
+        'time'     => array('type' => 'time'),
+        'tinyint'  => array('type' => 'number', 'step' => '1'),
+        'virtual'  => array('type' => 'textarea'),
     );
 
     /**
@@ -174,11 +191,12 @@ class DataType implements \IteratorAggregate
     protected $renderersByDataType = array(
         'date' => array('date', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
         'datetime' => array('dateTime', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
+        'float' => array('number', 'range', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
         'int' => array('number', 'range', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
-        'text' => array('textArea', 'textInput'),
+        'text' => array('textArea'),
         'time' => array('time', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
-        'tinyint' => array('checkbox', 'onOffRadio', 'yesNoRadio', 'radioSet'),
-        'varchar' => array('textInput', 'textArea', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
+        'tinyint' => array('yesNoRadio', 'checkbox', 'onOffRadio', 'checkboxSet', 'radioSet'),
+        'varchar' => array('textInput', 'selectInput', 'multiSelect', 'checkboxSet', 'radioSet'),
         'virtual' => array('textArea'),
     );
 
@@ -195,40 +213,27 @@ class DataType implements \IteratorAggregate
     );
 
     /**
-     * General constructor for the map.
-     *
-     * The renderer map can be extended with a 'txp.meta > data.types' callback
-     * event. Legacy plugin definitions may still include 'type' and 'size'.
-     *
-     * @param array List of meta data keys to exclude
+     * Allow plugins to extend the separate catalogs via the
+     * 'txp.meta > data.types' callback.
      */
 
-    public function __construct($exclude = array())
+    public function __construct()
     {
-        $map = $this->get($exclude);
+        $catalog = array(
+            'data_types' => $this->dataTypeMap,
+            'input_types' => $this->inputTypeMap,
+            'renderers' => $this->rendererMap,
+            'default_types' => $this->defaultTypeMap,
+            'renderers_by_data_type' => $this->renderersByDataType,
+        );
 
-        callback_event_ref('txp.meta', 'data.types', 0, $map);
+        callback_event_ref('txp.meta', 'data.types', 0, $catalog);
 
-        foreach ($map as $renderer => $definition) {
-            if (isset($this->rendererMap[$renderer])) {
-                continue;
-            }
-
-            $type = isset($definition['type']) ? $definition['type'] : 'varchar';
-            $size = isset($definition['size']) ? $definition['size'] : null;
-
-            if (!is_string($type) || $type === '') {
-                throw new \InvalidArgumentException('A custom field renderer must define a valid storage type.');
-            }
-
-            if (!isset($this->dataTypeMap[$type])) {
-                $this->dataTypeMap[$type] = array('type' => $type, 'size' => $size);
-            }
-
-            unset($definition['type'], $definition['size']);
-            $this->rendererMap[$renderer] = $definition;
-            $this->defaultTypeMap[$renderer] = $type;
-        }
+        $this->dataTypeMap = $catalog['data_types'];
+        $this->inputTypeMap = $catalog['input_types'];
+        $this->rendererMap = $catalog['renderers'];
+        $this->defaultTypeMap = $catalog['default_types'];
+        $this->renderersByDataType = $catalog['renderers_by_data_type'];
     }
 
     /**
@@ -251,6 +256,17 @@ class DataType implements \IteratorAggregate
         }
 
         return $map;
+    }
+
+    /**
+     * Return input control definitions by data type.
+     *
+     * @return array
+     */
+
+    public function getInputTypes()
+    {
+        return $this->inputTypeMap;
     }
 
     /**
@@ -299,26 +315,6 @@ class DataType implements \IteratorAggregate
     }
 
     /**
-     * Return the legacy renderer map including default type and size values.
-     *
-     * @param  string|array $exclude List of renderer keys to exclude
-     * @return array
-     */
-
-    public function get($exclude = array())
-    {
-        $map = array();
-
-        foreach ($this->getRenderers($exclude) as $renderer => $definition) {
-            $type = $this->getDefaultType($renderer);
-            $storage = isset($this->dataTypeMap[$type]) ? $this->dataTypeMap[$type] : array('type' => $type, 'size' => null);
-            $map[$renderer] = array('type' => $storage['type'], 'size' => $storage['size']) + $definition;
-        }
-
-        return $map;
-    }
-
-    /**
      * Return renderer names that match the given attribute.
      *
      * @param  string       $column  Renderer attribute to fetch
@@ -362,6 +358,6 @@ class DataType implements \IteratorAggregate
     #[\ReturnTypeWillChange]
     public function getIterator()
     {
-        return new \ArrayIterator($this->get());
+        return new \ArrayIterator($this->getRenderers());
     }
 }

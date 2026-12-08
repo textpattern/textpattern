@@ -44,7 +44,6 @@ if ($event == 'meta') {
         'content_type',
         'data_type',
         'render',
-        'default',
         'family',
         'textfilter',
         'delimiter',
@@ -368,6 +367,78 @@ TODO: constraints
     echo $table->render(compact('total', 'crit'), $searchBlock, $createBlock, $contentBlock, $pageBlock);
 }
 
+function meta_render_select_options($renderers, $optionableRenderers)
+{
+    $optionless = array();
+    $optionable = array();
+
+    foreach (array_keys($renderers) as $renderer) {
+        if (!in_array($renderer, $optionableRenderers, true)) {
+            $optionless[$renderer] = $renderer;
+        } else {
+            $optionable[$renderer] = $renderer;
+        }
+    }
+
+    if (!$optionless || !$optionable) {
+        return $optionless + $optionable;
+    }
+
+    return array_merge($optionless, array(array()), $optionable);
+}
+
+function meta_data_type_input($name, $value, $dataType, $id)
+{
+    $inputTypes = Txp::get('\Textpattern\Meta\DataType')->getInputTypes();
+    $input = isset($inputTypes[$dataType]) ? $inputTypes[$dataType] : array('type' => 'text');
+    $isDefault = $name === 'default';
+
+    if ($dataType === 'datetime' && is_scalar($value) && $value !== '') {
+        $value = str_replace(' ', 'T', substr((string)$value, 0, 16));
+    }
+
+    if ($input['type'] === 'textarea') {
+        $control = text_area($name, 0, 0, $value, $id);
+    } else {
+        $atts = array('name' => $name);
+
+        if (isset($input['step'])) {
+            $atts['step'] = $input['step'];
+        }
+
+        $control = fInput($input['type'], $atts, txpspecialchars($value), '', '', '', INPUT_REGULAR, '', $id);
+    }
+
+    return $isDefault ? tag($control, 'div', array('id' => 'meta-default-input')) : $control;
+}
+
+function meta_option_input_row($valueId, $value, $label, $dataType)
+{
+    $valueId = (string)$valueId;
+    $valueInputId = 'option-value-'.$valueId;
+    $labelInputId = 'option-label-'.$valueId;
+
+    return tag(
+        tag(
+            meta_data_type_input('options[value]['.$valueId.']', $value, $dataType, $valueInputId),
+            'td',
+            array('class' => 'edit-meta-option-value')
+        ).
+        tag(
+            fInput('text', 'options[label]['.$valueId.']', txpspecialchars($label), '', '', '', INPUT_REGULAR, '', $labelInputId),
+            'td',
+            array('class' => 'edit-meta-option-label')
+        ).
+        tag(
+            tag(gTxt('remove'), 'button', array('type' => 'button', 'class' => 'txp-button edit-meta-option-remove')),
+            'td',
+            array('class' => 'edit-meta-option-actions')
+        ),
+        'tr',
+        array('class' => 'edit-meta-option', 'data-index' => $valueId)
+    );
+}
+
 /**
  * Renders and outputs the meta editor panel.
  *
@@ -438,29 +509,60 @@ function meta_edit($message = '')
         $data_type = $dataTypeObj->getDefaultType($render);
     }
 
-    $optionList = array();
-
-    foreach ($options as $opt) {
-        $optionList[] = $opt['name'] . ' => ' . gTxt($opt['label']);
-    }
-
     $textfilter_map = implode("','", $textfilter_types);
     $delimiter_map = implode("','", $delimited_types);
     $option_map = implode("','", $option_types);
     $renderers_by_data_type = json_encode($dataTypeObj->getRenderersByDataType(), TEXTPATTERN_JSON);
+    $value_input_types = json_encode($dataTypeObj->getInputTypes(), TEXTPATTERN_JSON);
 
     if (has_privs('meta')) {
+        $optionRows = '';
+        $nextOptionIndex = 0;
+        $optionRowsData = $options ? $options : array(array('value_id' => 0, 'name' => '', 'label' => ''));
+
+        foreach ($optionRowsData as $opt) {
+            $valueId = isset($opt['value_id']) ? (int)$opt['value_id'] : $nextOptionIndex;
+            $optionRows .= meta_option_input_row($valueId, $opt['name'], $opt['label'], $data_type);
+            $nextOptionIndex = max($nextOptionIndex, $valueId + 1);
+        }
+
+        $optionsHeader = tag(
+            tag(gTxt('value'), 'th', array('scope' => 'col')).
+            tag(gTxt('label'), 'th', array('scope' => 'col')).
+            tag(gTxt('remove'), 'th', array('scope' => 'col')),
+            'tr'
+        );
+        $optionsFooter = tag(
+            tag(
+                tag(gTxt('add'), 'button', array('type' => 'button', 'class' => 'txp-button edit-meta-option-add')),
+                'td',
+                array('colspan' => 3)
+            ),
+            'tr'
+        );
+        $optionsTable = tag(
+            tag($optionsHeader, 'thead').
+            tag($optionRows, 'tbody', array('class' => 'edit-meta-options-rows')).
+            tag($optionsFooter, 'tfoot'),
+            'table',
+            array('class' => 'txp-list edit-meta-options-table')
+        );
+        $optionsInput = tag(
+            tag(gTxt('options'), 'legend').
+            hInput('options_present', '1').
+            $optionsTable,
+            'fieldset',
+            array(
+                'id' => 'options',
+                'class' => 'txp-form-field edit-meta-options',
+                'data-next-index' => $nextOptionIndex,
+            )
+        );
+
         $caption = gTxt(($is_edit) ? 'edit_meta' : 'create_meta');
         $helpTxt = (gTxt($help_ref) === $help_ref) ? '' : gTxt($help_ref);
         $inlineHelpTxt = (gTxt($inline_help_ref) === $inline_help_ref) ? '' : gTxt($inline_help_ref);
 
-        echo script_js(<<<EOJS
-var textfilter_map = ['{$textfilter_map}'];
-var delimiter_map = ['{$delimiter_map}'];
-var option_map = ['{$option_map}'];
-var renderersForDataType = {$renderers_by_data_type};
-EOJS
-        );
         echo form(
             hed($caption, 2).
             inputLabel(
@@ -474,6 +576,11 @@ EOJS
                 'name', '', array('class' => 'txp-form-field edit-meta-name')
             ).
             inputLabel(
+                'family',
+                fInput('text', 'family', txpspecialchars($family), '', '', '', INPUT_REGULAR, '', 'family'),
+                'family', '', array('class' => 'txp-form-field edit-meta-family')
+            ).
+            inputLabel(
                 'content_types',
                 selectInput('content_types', $all_content_types, $content_types, false, '', 'content_types'),
                 'content_type', '', array('class' => 'txp-form-field edit-meta-content-type')
@@ -485,18 +592,8 @@ EOJS
             ).
             inputLabel(
                 'render',
-                selectInput('render', $all_render_types, $render, false, '', 'render'),
+                selectInput('render', meta_render_select_options($render_types, $option_types), $render, false, '', 'render'),
                 'render', '', array('class' => 'txp-form-field edit-meta-render')
-            ).
-            inputLabel(
-                'default',
-                fInput('text', 'default', txpspecialchars($default), '', '', '', INPUT_REGULAR, '', 'default'),
-                'default', '', array('class' => 'txp-form-field edit-meta-default')
-            ).
-            inputLabel(
-                'family',
-                fInput('text', 'family', txpspecialchars($family), '', '', '', INPUT_REGULAR, '', 'family'),
-                'family', '', array('class' => 'txp-form-field edit-meta-family')
             ).
             inputLabel(
                 'textfilter',
@@ -504,9 +601,9 @@ EOJS
                 'textfilter', '', array('class' => 'txp-form-field edit-meta-textfilter')
             ).
             inputLabel(
-                'delimiter',
-                fInput('text', 'delimiter', txpspecialchars($delimiter), '', '', '', INPUT_SMALL, '', 'delimiter'),
-                'delimiter', '', array('class' => 'txp-form-field edit-meta-delimiter')
+                'default',
+                meta_data_type_input('default', $default, $data_type, 'default'),
+                'default', '', array('class' => 'txp-form-field edit-meta-default')
             ).
             inputLabel(
                 'created',
@@ -528,11 +625,6 @@ EOJS
                 'div', array('class' => 'txp-form-field-shim expire-now')
             ).
             inputLabel(
-                'options',
-                text_area('options', 0, 0, implode(n, $optionList)),
-                'options', '', array('class' => 'txp-form-field edit-meta-options')
-            ).
-            inputLabel(
                 'help',
                 text_area('help', 0, 0, $helpTxt, 'help'),
                 'help', '', array('class' => 'txp-form-field edit-meta-help')
@@ -542,6 +634,13 @@ EOJS
                 text_area('inline_help', 0, 0, $inlineHelpTxt, 'inline_help'),
                 'inline_help', '', array('class' => 'txp-form-field edit-meta-inline-help')
             ).
+            inputLabel(
+                'delimiter',
+                fInput('text', 'delimiter', txpspecialchars($delimiter), '', '', '', INPUT_SMALL, '', 'delimiter'),
+                'delimiter', '', array('class' => 'txp-form-field edit-meta-delimiter')
+            ).
+            $optionsInput.
+
             pluggable_ui('meta_ui', 'extend_detail_form', '', $rs).
             graf(
                 sLink('meta', '', gTxt('cancel'), 'txp-button').
@@ -556,6 +655,15 @@ EOJS
             hInput('render_orig', $render).
             hInput('name_orig', $name)*/
         , '', '', 'post', 'txp-edit', '', 'meta_details');
+
+        echo script_js(<<<EOJS
+var textfilter_map = ['{$textfilter_map}'];
+var delimiter_map = ['{$delimiter_map}'];
+var option_map = ['{$option_map}'];
+var renderersForDataType = {$renderers_by_data_type};
+var metaValueInputTypes = {$value_input_types};
+EOJS
+        );
     }
 }
 
@@ -578,7 +686,7 @@ function meta_save_ui()
  *
  * Reads in content to save from POST.
  *
- * @return string Success/Fail message
+ * @return string|array Success/Fail message
  */
 function meta_save()
 {
@@ -596,14 +704,28 @@ function meta_save()
         } else {
             $varray['name_orig'] = ps('name_orig');
             $varray['render_orig'] = ps('render_orig');
-            $varray['options'] = ps('options');
+
+            $default = gps('default');
+
+            if (!is_scalar($default)) {
+                $message = array(gTxt('meta_save_failed'), E_ERROR);
+            } else {
+                $varray['default'] = (string)$default;
+
+                if (ps('options_present')) {
+                    $options = ps('options');
+                    $varray['options'] = is_array($options) ? $options : array();
+                }
+            }
 
             if ($varray['id']) {
                 $varray['id'] = assert_int($varray['id']);
             }
 
-            $cf = new Field($varray['id']);
-            $message = $cf->save($varray);
+            if ($message === '') {
+                $cf = new Field($varray['id']);
+                $message = $cf->save($varray);
+            }
 /*
             if ($id) {
                 $_POST['id'] = $id;

@@ -326,6 +326,181 @@ class Field
         return $this;
     }
 
+    private function escapeNestedValues($data)
+    {
+        array_walk_recursive($data, function (&$value) {
+            if (is_scalar($value) || $value === null) {
+                $value = doSlash((string)$value);
+            }
+        });
+
+        return $data;
+    }
+
+    /**
+     * Save the default value and options for this field.
+     *
+     * @param array $data Default value and option definitions
+     * @return string|array Outcome message
+     */
+
+    public function saveValues($data = array())
+    {
+        $id = (int)$this->get('id');
+
+        if (!$id || !$this->definition) {
+            return array(gTxt('meta_save_failed'), E_ERROR);
+        }
+
+        if (array_key_exists('default', $data) && !is_scalar($data['default'])) {
+            return array(gTxt('meta_save_failed'), E_ERROR);
+        }
+
+        $data = $this->escapeNestedValues($data);
+        $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+        $dataType = $this->get('data_type');
+
+        if (!isset($dataTypes[$dataType])) {
+            return array(gTxt('meta_save_failed'), E_ERROR);
+        }
+
+        $tableName = 'txp_meta_value_'.$dataTypes[$dataType]['type'];
+        $hasTextfilter = $this->hasTextfilter();
+        $textfilter = $this->get('textfilter');
+        $language = get_pref('language_ui', TEXTPATTERN_DEFAULT_LANG);
+
+        try {
+            safe_query('START TRANSACTION');
+            $this->saveFieldValues($id, $tableName, $data, $hasTextfilter, $language, $dataType);
+
+            if ($hasTextfilter) {
+                $rows = safe_rows('content_id, value_id, value_raw', $tableName, "meta_id = $id AND content_id <> 0");
+
+                foreach ($rows as $row) {
+                    $filtered = \Txp::get('Textpattern\Textfilter\Registry')->filter(
+                        $textfilter,
+                        $row['value_raw'],
+                        array(
+                            'field'   => 'value_raw',
+                            'options' => array('lite' => false),
+                            'data'    => $data,
+                        )
+                    );
+
+                    safe_update(
+                        $tableName,
+                        "value = '" . doSlash($filtered) . "'",
+                        "meta_id = $id AND content_id = '" . doSlash($row['content_id']) . "' AND value_id = '" . doSlash($row['value_id']) . "'"
+                    );
+                }
+            }
+
+            safe_query('COMMIT');
+
+            return gTxt('meta_updated', array('{name}' => doStrip($this->get('name'))));
+        } catch (\DatabaseException $e) {
+            safe_query('ROLLBACK');
+
+            return array(gTxt('meta_save_failed'), E_ERROR);
+        }
+    }
+
+    /**
+     * Write default and option values to the field's value table.
+     */
+
+    private function saveFieldValues($id, $tableName, $data, $hasTextfilter, $language, $dataType)
+    {
+        if (array_key_exists('default', $data)) {
+            $default = $data['default'];
+
+            if ($dataType === 'datetime') {
+                $default = str_replace('T', ' ', $default);
+            }
+
+            $valueField = $hasTextfilter ? 'value_raw' : 'value';
+            $defaultClause = ($default === '' || $default === '0000-00-00 00:00:00')
+                ? ''
+                : ", $valueField = '$default'";
+
+            safe_delete($tableName, "meta_id = $id AND content_id = -1 AND value_id = 0");
+            safe_insert($tableName, "meta_id = $id, content_id = -1, value_id = 0".$defaultClause);
+        }
+
+        if (array_key_exists('options', $data)) {
+            safe_delete($tableName, "table_id = 0 AND meta_id = $id AND content_id = 0");
+
+            $insertList = array();
+            $optionLabels = array();
+
+            if (is_array($data['options'])) {
+                $optionValues = isset($data['options']['value']) && is_array($data['options']['value'])
+                    ? $data['options']['value']
+                    : array();
+                $labels = isset($data['options']['label']) && is_array($data['options']['label'])
+                    ? $data['options']['label']
+                    : array();
+            } else {
+                $optionValues = array();
+                $labels = array();
+
+                foreach (do_list($data['options'], '\r\n') as $valueId => $option) {
+                    if ($option === '') {
+                        continue;
+                    }
+
+                    $parts = do_list($option, '=>');
+                    $optionValues[$valueId] = strtolower(sanitizeForUrl($parts[0]));
+                    $labels[$valueId] = isset($parts[1]) && $parts[1] !== '' ? $parts[1] : $parts[0];
+                }
+            }
+
+            foreach ($optionValues as $valueId => $value) {
+                if (!ctype_digit((string)$valueId) || !is_scalar($value) || trim((string)$value) === '') {
+                    continue;
+                }
+
+                $valueId = (int)$valueId;
+                $value = (string)$value;
+
+                if ($dataType === 'datetime') {
+                    $value = str_replace('T', ' ', $value);
+                }
+
+                $label = isset($labels[$valueId]) && is_scalar($labels[$valueId]) && $labels[$valueId] !== ''
+                    ? (string)$labels[$valueId]
+                    : $value;
+                $insertList[] = "(0, $id, 0, ".intval($valueId).", '$value')";
+                $optionLabels[$valueId] = $label;
+            }
+
+            if ($insertList) {
+                safe_query(
+                    'INSERT INTO '.safe_pfx($tableName).
+                    ' (table_id, meta_id, content_id, value_id, value) VALUES '.implode(',', $insertList)
+                );
+            }
+
+            foreach ($optionLabels as $valueId => $label) {
+                $reference = $this->getOptionReference($id, $valueId);
+
+                safe_upsert(
+                    'txp_lang',
+                    array(
+                        'name'  => $reference,
+                        'data'  => $label,
+                        'owner' => 'custom_field',
+                    ),
+                    array(
+                        'name'  => $reference,
+                        'event' => 'common',
+                        'lang'  => $language,
+                    )
+                );
+            }
+        }
+    }
+
     /**
      * Save the meta information defining this field.
      *
@@ -337,7 +512,12 @@ class Field
     {
         global $txp_user, $txpnow;
 
-        extract(doSlash($data));
+        $writeDefault = array_key_exists('default', $data);
+        $writeOptions = array_key_exists('options', $data);
+        $data = $this->escapeNestedValues($data);
+        extract($data);
+        $default = isset($default) ? $default : '';
+        $options = isset($options) ? $options : '';
 
         $id = isset($id) ? intval($id) : 0;
         $table_prefix = 'txp_meta_value_';
@@ -518,14 +698,22 @@ class Field
                         safe_query('INSERT IGNORE INTO ' . safe_pfx('txp_meta_fieldsets') . ' (type_id, meta_id) VALUES ' . implode(',', $values));
                     }
 
-                    // Write default value.
-                    // TODO: value_id.
-                    safe_delete($table_name, "meta_id = $id AND content_id = -1 AND value_id = 0");
-                    $defaultClause = ($default === '' || $default === '0000-00-00 00:00:00') ? '' : ", value" . ($has_textfilter ? '_raw' : '') . " = '$default'";
-                    safe_insert($table_name, "meta_id = $id, content_id = -1, value_id = 0".$defaultClause);
+                    $valueData = array();
+
+                    if ($writeDefault) {
+                        $valueData['default'] = $default;
+                    }
+
+                    if ($writeOptions) {
+                        $valueData['options'] = $options;
+                    }
+
+                    if ($valueData) {
+                        $this->saveFieldValues($id, $table_name, $valueData, $has_textfilter, $thisLang, $data_type);
+                    }
 
                     // Iterate over newly inserted rows and run them through the textfilter if desired.
-                    if ($renderer_type['textfilter']) {
+                    if ($has_textfilter) {
                         $rows = safe_rows('content_id, value_id, value_raw', $table_name, "meta_id = $id AND content_id <> 0");
 
                         foreach ($rows as $row) {
@@ -547,58 +735,6 @@ class Field
                                     AND value_id = '" . doSlash($row['value_id']) . "'"
                             );
                         }
-                    }
-
-                    // Write the options.
-                    // @Todo What if the keys are altered? Data loss would occur as the named
-                    // reference from the value table would break ties with the options table.
-//                    safe_delete('txp_meta_options', "meta_id = $id");
-                    safe_delete($table_name, "table_id = 0 AND meta_id = $id AND content_id = 0");
-                    $optionList = do_list($options, '\r\n');
-                    $insertList = array();
-                    $optLabelList = array();
-
-                    foreach ($optionList as $idx => $opt) {
-                        if ($opt === '') {
-                            continue;
-                        }
-
-                        $nv = do_list($opt, '=>');
-
-                        // If just labels given, create appropriate URL-safe keys.
-                        if (empty($nv[1])) {
-                            $nv[1] = $nv[0];
-                        }
-
-                        $nv[0] = strtolower(sanitizeForUrl($nv[0]));
-
-//                        $insertList[] = "('$id', 'option', '$nv[0]', '$idx')";
-                        $insertList[] = "(0, $id, 0, $idx, '$nv[0]')";
-                        $optLabelList[$this->getOptionReference($id, $idx)] = $nv[1];
-                    }
-
-                    if ($insertList) {
-//                        $sql = 'INSERT INTO ' . safe_pfx('txp_meta_options') . ' VALUES' . implode(',', $insertList);
-                        safe_query('INSERT INTO ' . safe_pfx($table_name) .
-                            ' (table_id, meta_id, content_id, value_id, value) VALUES' . implode(',', $insertList)
-                        );
-                    }
-
-                    // Add option labels to Textpack.
-                    foreach ($optLabelList as $key => $val) {
-                        $done = safe_upsert(
-                            'txp_lang',
-                            array(
-                                'name'  => $key,
-                                'data'  => $val,
-                                'owner' => 'custom_field',
-                            ),
-                            array(
-                                'name'  => $key,
-                                'event' => 'common',
-                                'lang'  => $thisLang,
-                            )
-                        );
                     }
 
                     // Add label to Textpack.
