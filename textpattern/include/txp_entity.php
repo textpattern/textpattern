@@ -50,44 +50,8 @@ if ($event == 'entity') {
     if ($step && bouncer($step, $available_steps)) {
         $step();
     } else {
-        entity_list(test_integrity());
+        entity_list();
     }
-}
-
-function test_integrity() {
-    $message = array();
-    $all_types = safe_column('id', 'txp_meta_entity');
-    $in_types = $all_types ? implode(',', $all_types) : '-1';
-    $all_metas = safe_column('id', 'txp_meta');
-    $in_metas = $all_metas ? implode(',', $all_metas) : '-1';
-
-    if ($c = safe_count('txp_meta_registry', "type_id NOT IN ($in_types)")) {
-        $message[] = $c.' invalid_registry';
-    }
-
-    if ($c = safe_count('txp_meta_fieldsets', "type_id NOT IN ($in_types) OR meta_id NOT IN ($in_metas)")) {
-        $message[] = $c.' invalid_fieldsets';
-    }
-
-    if ($c = safe_count('txp_meta_delta', "type_id NOT IN ($in_types) OR ABS(meta_id) NOT IN ($in_metas)")) {
-        $message[] = $c.' invalid_deltas';
-    }
-
-    if ($c = safe_count('txp_meta_delta', "meta_id IN (SELECT meta_id FROM ".PFX."txp_meta_fieldsets WHERE optional = 0 AND type_id = txp_meta_delta.type_id)")) {
-        $message[] = $c.' overlapping_deltas';
-    }
-
-    if ($c = safe_count('txp_meta_delta', "meta_id < 0 AND -meta_id NOT IN (SELECT meta_id FROM ".PFX."txp_meta_fieldsets WHERE optional = 0 AND type_id = txp_meta_delta.type_id)")) {
-        $message[] = $c.' underlapping_deltas';
-    }
-
-    if ($c = getThing("SELECT COUNT(*) FROM ".PFX."txp_meta_value_varchar v WHERE v.content_id > 0 AND v.meta_id NOT IN
-                (SELECT f.meta_id FROM ".PFX."txp_meta_fieldsets f JOIN ".PFX."txp_meta_entity e ON f.type_id=e.id JOIN ".PFX."txp_meta_registry r ON f.type_id=r.type_id WHERE e.table_id=v.table_id)")
-    ) {
-        $message[] = $c.' orphaned_varchar';
-    }
-
-    return $message ? array(implode(br, $message), 2) : '';
 }
 
 

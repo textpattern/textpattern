@@ -714,7 +714,12 @@ function meta_save()
 
                 if (ps('options_present')) {
                     $options = ps('options');
-                    $varray['options'] = is_array($options) ? $options : array();
+
+                    if (!is_array($options)) {
+                        $message = array(gTxt('meta_save_failed'), E_ERROR);
+                    } else {
+                        $varray['options'] = $options;
+                    }
                 }
             }
 

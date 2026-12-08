@@ -59,22 +59,31 @@ function deCRLF($in)
  *
  * @param  string|array $in       An array or a string to run through the callback function
  * @param  callback     $function The callback function
+ * @param  boolean      $recursive Whether to apply the function recursively
  * @return mixed
  * @example
  * echo doArray(array('value1', 'value2'), 'intval');
  */
 
-function doArray($in, $function)
+function doArray($in, $function, $recursive = false)
 {
     if (is_array($in)) {
-        return array_map($function, $in);
+        if ($recursive) {
+            $out = array();
+
+            foreach ($in as $key => $value) {
+                $out[$key] = doArray($value, $function, $recursive);
+            }
+
+            return $out;
+        } else {
+            return array_map($function, $in);
+        }
     }
 
-    if (is_array($function)) {
-        return call_user_func($function, $in);
-    }
-
-    return $function($in);
+    return is_array($function)
+        ? call_user_func($function, $in)
+        : $function($in);
 }
 
 /**
@@ -86,7 +95,7 @@ function doArray($in, $function)
 
 function doStrip($in)
 {
-    return is_array($in) ? doArray($in, 'doStrip') : doArray($in, 'stripslashes');
+    return doArray($in, 'stripslashes', true);
 }
 
 /**
@@ -100,7 +109,7 @@ function doStrip($in)
 
 function doStripTags($in)
 {
-    return is_array($in) ? doArray($in, 'doStripTags') : doArray($in, 'strip_tags');
+    return doArray($in, 'strip_tags', true);
 }
 
 /**
@@ -156,7 +165,7 @@ function deEntBrackets($in)
 
 function doSlash($in)
 {
-    return doArray($in, 'safe_escape');
+    return doArray($in, 'safe_escape', true);
 }
 
 /**

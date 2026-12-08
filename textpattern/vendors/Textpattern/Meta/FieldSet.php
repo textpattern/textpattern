@@ -285,7 +285,8 @@ class FieldSet implements \IteratorAggregate
             foreach ($cfq as $tableType => $data) {
                 $tableName = 'txp_meta_value_'.$tableType;
                 $metaIds = implode(',', array_keys($data));
-                safe_delete($tableName, "table_id = $table_id AND content_id = $contentId AND meta_id IN ($metaIds)");
+//                safe_delete($tableName, "table_id = $table_id AND content_id = $contentId AND meta_id IN ($metaIds)");
+                safe_delete($tableName, "table_id = $table_id AND content_id = $contentId");
 
                 foreach ($data as $metaId => $content) {
                     if ($all || isset($this->filterCollection[$metaId])) {

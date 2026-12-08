@@ -56,6 +56,11 @@ if ($event == 'diag') {
 
     $step = ($step) ? $step : gps('step');
 
+    if (ps('diag_custom_cleanup')) {
+        $diag_custom_cleanup_result = cleanup_custom_field_integrity();
+        $step = 'high';
+    }
+
     $diag_levels = array(
         'low'  => gTxt('low'),
         'high' => gTxt('high'),
@@ -123,6 +128,242 @@ function list_txp_tables()
 }
 
 /**
+ * Deletes custom-field values with invalid storage types or content-type assignments.
+ *
+ * @return int|false Number of deleted rows, or FALSE on failure
+ */
+
+function cleanup_custom_field_integrity()
+{
+    global $DB;
+
+    $result = safe_query("SHOW TABLES LIKE '" . PFX . "txp\_meta\_%'");
+
+    if (!$result) {
+        return false;
+    }
+
+    $table_names = array();
+
+    while ($row = mysqli_fetch_row($result)) {
+        $table_names[] = $row[0];
+    }
+
+    mysqli_free_result($result);
+
+    $value_tables = array();
+
+    foreach ($table_names as $table) {
+        if (preg_match('/^' . preg_quote(PFX . 'txp_meta_value_', '/') . '([a-z0-9_]+)$/i', $table, $matches)) {
+            $value_tables[$table] = $matches[1];
+        }
+    }
+
+    if (!$value_tables) {
+        return 0;
+    }
+
+    $meta_table = PFX . 'txp_meta';
+    $registry_table = PFX . 'txp_meta_registry';
+    $fieldsets_table = PFX . 'txp_meta_fieldsets';
+
+    if (!in_array($meta_table, $table_names, true) ||
+        !in_array($registry_table, $table_names, true) ||
+        !in_array($fieldsets_table, $table_names, true)) {
+        return false;
+    }
+
+    $data_types = Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+
+    if (!safe_query('START TRANSACTION')) {
+        return false;
+    }
+
+    $deleted = 0;
+
+    foreach ($value_tables as $table => $storage_type) {
+        $matching_types = array();
+
+        foreach ($data_types as $data_type => $definition) {
+            if (isset($definition['type']) && strcasecmp($definition['type'], $storage_type) === 0) {
+                $matching_types[] = "'" . doSlash($data_type) . "'";
+            }
+        }
+
+        $storage_mismatch = $matching_types
+            ? "(m.id IS NULL OR m.data_type IS NULL OR m.data_type NOT IN (" . implode(', ', $matching_types) . "))"
+            : '1 = 1';
+
+        $result = safe_query(
+            "DELETE v
+            FROM `$table` AS v
+            LEFT JOIN `$meta_table` AS m ON m.id = v.meta_id
+            LEFT JOIN `$registry_table` AS r ON r.table_id = v.table_id AND r.content_id = v.content_id
+            LEFT JOIN `$fieldsets_table` AS f ON f.type_id = r.type_id AND f.meta_id = v.meta_id
+            WHERE $storage_mismatch
+            OR (v.table_id > 0 AND v.content_id > 0 AND f.meta_id IS NULL)"
+        );
+
+        if (!$result) {
+            safe_query('ROLLBACK');
+
+            return false;
+        }
+
+        $deleted += mysqli_affected_rows($DB->link);
+    }
+
+    if (!safe_query('COMMIT')) {
+        safe_query('ROLLBACK');
+
+        return false;
+    }
+
+    return $deleted;
+}
+
+/**
+ * Check meta store integrity and return any issues found.
+ *
+ * @param  array $table_names Database table names
+ * @return array Integrity issues and value mismatches
+ */
+
+function test_integrity($table_names)
+{
+    $integrity = array(
+        'issues' => array(),
+        'storage' => array(),
+        'content' => array(),
+        'failed' => false,
+    );
+    $all_types = safe_column('id', 'txp_meta_entity');
+    $in_types = $all_types ? implode(',', $all_types) : '-1';
+    $all_metas = safe_column('id', 'txp_meta');
+    $in_metas = $all_metas ? implode(',', $all_metas) : '-1';
+    $checks = array(
+        array('txp_meta_registry', "type_id NOT IN ($in_types)", 'invalid_registry'),
+        array('txp_meta_fieldsets', "type_id NOT IN ($in_types) OR meta_id NOT IN ($in_metas)", 'invalid_fieldsets'),
+        array('txp_meta_delta', "type_id NOT IN ($in_types) OR ABS(meta_id) NOT IN ($in_metas)", 'invalid_deltas'),
+        array('txp_meta_delta', "meta_id IN (SELECT meta_id FROM " . PFX . "txp_meta_fieldsets WHERE optional = 0 AND type_id = txp_meta_delta.type_id)", 'overlapping_deltas'),
+        array('txp_meta_delta', "meta_id < 0 AND -meta_id NOT IN (SELECT meta_id FROM " . PFX . "txp_meta_fieldsets WHERE optional = 0 AND type_id = txp_meta_delta.type_id)", 'underlapping_deltas'),
+    );
+
+    foreach ($checks as $check) {
+        $count = safe_count($check[0], $check[1]);
+
+        if ($count === false) {
+            $integrity['failed'] = true;
+        } elseif ($count) {
+            $integrity['issues'][] = $count . ' ' . $check[2];
+        }
+    }
+
+    $result = safe_query(
+        "SELECT COUNT(*)
+        FROM `" . PFX . "txp_meta_registry` AS r
+        JOIN `" . PFX . "txp_meta_entity` AS e ON e.id = r.type_id
+        WHERE r.table_id <> e.table_id"
+    );
+
+    if (!$result) {
+        $integrity['failed'] = true;
+    } else {
+        $count = mysqli_fetch_row($result);
+
+        if ($count[0]) {
+            $integrity['issues'][] = $count[0] . ' registry_entity_table_mismatch';
+        }
+
+        mysqli_free_result($result);
+    }
+
+    $value_tables = array();
+
+    foreach ($table_names as $table) {
+        if (preg_match('/^' . preg_quote(PFX . 'txp_meta_value_', '/') . '([a-z0-9_]+)$/i', $table, $matches)) {
+            $value_tables[$table] = $matches[1];
+        }
+    }
+
+    if ($value_tables) {
+        $metaTable = PFX . 'txp_meta';
+        $registryTable = PFX . 'txp_meta_registry';
+        $fieldsetsTable = PFX . 'txp_meta_fieldsets';
+        $dataTypes = Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+        $canCheckStorage = in_array($metaTable, $table_names, true);
+        $canCheckContent = in_array($registryTable, $table_names, true) && in_array($fieldsetsTable, $table_names, true);
+
+        if (!$canCheckStorage || !$canCheckContent) {
+            $integrity['failed'] = true;
+        }
+
+        foreach ($value_tables as $table => $storageType) {
+            if ($canCheckStorage) {
+                $matchingTypes = array();
+
+                foreach ($dataTypes as $dataType => $definition) {
+                    if (isset($definition['type']) && strcasecmp($definition['type'], $storageType) === 0) {
+                        $matchingTypes[] = "'" . doSlash($dataType) . "'";
+                    }
+                }
+
+                $mismatchCondition = $matchingTypes
+                    ? "m.id IS NULL OR m.data_type IS NULL OR m.data_type NOT IN (" . implode(', ', $matchingTypes) . ")"
+                    : '1 = 1';
+                $result = safe_query(
+                    "SELECT DISTINCT v.meta_id, m.data_type
+                    FROM `$table` AS v
+                    LEFT JOIN `$metaTable` AS m ON m.id = v.meta_id
+                    WHERE $mismatchCondition"
+                );
+
+                if (!$result) {
+                    $integrity['failed'] = true;
+                } else {
+                    while ($row = mysqli_fetch_assoc($result)) {
+                        $integrity['storage'][] = $table . ': ' . $row['meta_id'] .
+                            ($row['data_type'] === null ? ' (no field definition)' : ' (configured as ' . $row['data_type'] . ')');
+                    }
+
+                    mysqli_free_result($result);
+                }
+            }
+
+            if ($canCheckContent) {
+                $result = safe_query(
+                    "SELECT DISTINCT v.table_id, v.content_id, v.meta_id
+                    FROM `$table` AS v
+                    WHERE v.table_id > 0
+                    AND v.content_id > 0
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM `$registryTable` AS r
+                        JOIN `$fieldsetsTable` AS f ON f.type_id = r.type_id
+                        WHERE r.table_id = v.table_id
+                        AND r.content_id = v.content_id
+                        AND f.meta_id = v.meta_id
+                    )"
+                );
+
+                if (!$result) {
+                    $integrity['failed'] = true;
+                } else {
+                    while ($row = mysqli_fetch_assoc($result)) {
+                        $integrity['content'][] = $table . ': table_id=' . $row['table_id'] .
+                            ', content_id=' . $row['content_id'] . ', meta_id=' . $row['meta_id'];
+                    }
+
+                    mysqli_free_result($result);
+                }
+            }
+        }
+    }
+
+    return $integrity;
+}
+
+/**
  * Checks the status of the given database tables.
  *
  * @param  array  $tables   The tables to check
@@ -184,7 +425,7 @@ function diag_msg_wrap($msg, $type = 'e')
 
 function doDiagnostics()
 {
-    global $prefs, $txpcfg, $event, $step, $theme, $DB, $txp_is_dev, $diag_levels, $txp_sections, $txp_user;
+    global $prefs, $txpcfg, $event, $step, $theme, $DB, $txp_is_dev, $diag_levels, $txp_sections, $txp_user, $diag_custom_cleanup_result;
     extract(get_prefs());
 
     $urlparts = parse_url(hu);
@@ -748,6 +989,13 @@ function doDiagnostics()
     if ($step == 'high') {
         $lastCheck = json_decode(get_pref('last_update_check', ''), true);
 
+        if (isset($diag_custom_cleanup_result)) {
+            $out[] = n . gTxt('diag_custom_cleanup_result') . cs .
+                ($diag_custom_cleanup_result === false
+                ? gTxt('diag_custom_cleanup_failed')
+                    : gTxt('diag_custom_cleanup_deleted', array('{count}' => $diag_custom_cleanup_result))) . n;
+        }
+
         if (!empty($lastCheck['msg']) || !empty($lastCheck['msg_pre'])) {
             $relmain = empty($lastCheck['prm']) ? array('{version}' => '') : $lastCheck['prm'];
             $relbeta = empty($lastCheck['prm_pre']) ? array('{version}' => '') : $lastCheck['prm_pre'];
@@ -805,10 +1053,33 @@ function doDiagnostics()
         }
 
         $out[] = count($table_names) . sp . gTxt('diag_db_tables') . cs . implode(', ', $table_msg) . n;
-
+/*
         $cf = preg_grep('/^custom_\d+/', getThings("DESCRIBE `" . PFX . "textpattern`"));
         $out[] = n . get_pref('max_custom_fields', 10) . sp . gTxt('diag_custom') . cs .
                     implode(', ', $cf) . sp . '(' . count($cf) . ')' . n;
+*/
+        $integrity = test_integrity($table_names);
+        $integrityMessages = array_merge($integrity['issues'], $integrity['storage'], $integrity['content']);
+
+        if ($integrity['failed']) {
+            $integrityMessages[] = gTxt('diag_custom_integrity_failed');
+        }
+
+        if ($integrity['storage'] || $integrity['content']) {
+            $formEnd = strrpos($out[0], '</form>');
+
+            if ($formEnd !== false) {
+                $out[0] = substr_replace(
+                    $out[0],
+                    fInput('submit', 'diag_custom_cleanup', gTxt('diag_custom_cleanup'), 'txp-button'),
+                    $formEnd,
+                    0
+                );
+            }
+        }
+
+        $out[] = n . gTxt('diag_custom_integrity') . cs .
+            ($integrityMessages ? implode('; ', $integrityMessages) : gTxt('diag_custom_integrity_ok')) . n;
 
         $extv = array();
 
