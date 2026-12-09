@@ -3632,7 +3632,7 @@ function txp_wraptag($atts, $thing = '')
         }
     }
 
-    if (isset($trim) || isset($replace) || is_array($thing)) {
+    if ($wraptag || isset($trim) || isset($replace) || is_array($thing)) {
         $thing = doWrap($thing, $wraptag, compact('escape', 'trim', 'replace', 'limit', 'offset', 'sort', 'class', 'html_id') + $break);
     } elseif ($escape) {
         $thing = txp_escape($escape, $thing);
