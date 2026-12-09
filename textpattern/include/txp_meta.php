@@ -202,12 +202,27 @@ function meta_list($message = '')
 
     $types = \Txp::get('\Textpattern\Meta\ContentType')->getItem('label', array(), 'id');
 
-    $createBlock[] =
+    $createBlock[] =/*
         n.tag(
-            sLink('meta', 'meta_edit', gTxt('create_meta'), 'txp-button'),
+            sLink('meta', 'meta_edit', gTxt('create'), 'txp-button'),
             'div', array('class' => 'txp-control-panel')
         );
-
+*/
+        form(
+            graf(
+                tag(gTxt('create_meta'), 'label', array('for' => 'meta_new')) . br .
+                Txp::get('\Textpattern\UI\Input', 'title', 'text')->setAtts(array(
+                    'id'        => 'meta_new',
+                    'size'      => INPUT_REGULAR,
+//                    'maxlength' => $fieldSizes['title'],
+                ))->setBool('required')
+            ) .
+            graf(
+                fInput('submit', '', gTxt('create')) .
+                eInput('meta') .
+                sInput('meta_edit')
+            )
+        );
     $createBlock = implode(n, $createBlock);
     $contentBlock = '';
 
@@ -463,7 +478,8 @@ function meta_edit($message = '')
 
     $is_edit = ($id && $step === 'meta_edit');
     $default = '';
-    $label_ref = '';
+    $label_ref = gps('title');
+    $name = str_replace('-', '_', strtolower(sanitizeForUrl($label_ref)));
     $help_ref = '';
     $inline_help_ref = '';
     $options = $content_types = array();
@@ -559,7 +575,7 @@ function meta_edit($message = '')
             )
         );
 
-        $caption = gTxt(($is_edit) ? 'edit_meta' : 'create_meta');
+        $caption = gTxt(($is_edit) ? 'edit' : 'create');
         $helpTxt = (gTxt($help_ref) === $help_ref) ? '' : gTxt($help_ref);
         $inlineHelpTxt = (gTxt($inline_help_ref) === $inline_help_ref) ? '' : gTxt($inline_help_ref);
 

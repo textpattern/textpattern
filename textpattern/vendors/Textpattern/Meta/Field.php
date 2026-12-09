@@ -340,17 +340,20 @@ class Field
             }
 
             $valueField = $hasTextfilter ? 'value_raw' : 'value';
-            $defaultClause = ($default === '' || $default === '0000-00-00 00:00:00')
-                ? ''
-                : ", $valueField = '$default'";
+            $defaultValue = ($default === '' || $default === '0000-00-00 00:00:00')
+                ? 'DEFAULT'
+                : doQuote($default);
 
-            safe_delete($tableName, "meta_id = $id AND content_id = -1 AND value_id = 0");
-            safe_insert($tableName, "table_id = 0, meta_id = $id, content_id = -1, value_id = 0".$defaultClause);
+            safe_query(
+                'INSERT INTO '.safe_pfx($tableName).
+                ' (table_id, meta_id, content_id, value_id, `'.$valueField.'`) '.
+                "VALUES (0, $id, -1, 0, $defaultValue) ".
+                'ON DUPLICATE KEY UPDATE `'.$valueField.'` = '.$defaultValue
+            );
         }
 
         if (array_key_exists('options', $data)) {
             safe_delete($tableName, "table_id = 0 AND meta_id = $id AND content_id = 0");
-
             $insertList = array();
             $optionLabels = array();
 
@@ -393,13 +396,12 @@ class Field
                 safe_upsert(
                     'txp_lang',
                     array(
-                        'name'  => $reference,
                         'data'  => $label,
+                        'event' => 'common',
                         'owner' => 'custom_field',
                     ),
                     array(
                         'name'  => $reference,
-                        'event' => 'common',
                         'lang'  => $language,
                     )
                 );
@@ -535,6 +537,7 @@ class Field
                     list($name_orig, $render_orig) = isset($data_orig)
                         ? array($data_orig['name'], $data_orig['render'])
                         : array($name, $render);
+                    $data_type_orig = $renderer_type;
 
                     if (!safe_exists($table_name)) {
                         // Create destination table if required.
@@ -625,13 +628,13 @@ class Field
                         $valueData['default'] = $default;
                     }
 
-                    if ($writeOptions) {
+                    if ($writeOptions && !empty($renderer_type['options'])) {
                         $valueData['options'] = $options;
+                    } elseif (empty($renderer_type['options']) && !empty($data_type_orig['options'])) {
+                        $valueData['options'] = array();
                     }
 
-                    if ($valueData) {
-                        $this->saveFieldValues($id, $table_name, $valueData, $has_textfilter, $thisLang, $data_type);
-                    }
+                    $this->saveFieldValues($id, $table_name, $valueData, $has_textfilter, $thisLang, $data_type);
 
                     // Iterate over newly inserted rows and run them through the textfilter if desired.
                     if ($has_textfilter) {
@@ -663,13 +666,12 @@ class Field
                     $done = safe_upsert(
                         'txp_lang',
                         array(
-                            'name'  => $label_reference,
                             'data'  => $labelStr,
+                            'event' => 'common',
                             'owner' => 'custom_field',
                         ),
                         array(
                             'name'  => $label_reference,
-                            'event' => 'common',
                             'lang'  => $thisLang,
                         )
                     );
@@ -680,13 +682,12 @@ class Field
                     $done = safe_upsert(
                         'txp_lang',
                         array(
-                            'name'  => $help_reference,
                             'data'  => $help,
+                            'event' => 'common',
                             'owner' => 'custom_field',
                         ),
                         array(
                             'name'  => $help_reference,
-                            'event' => 'common',
                             'lang'  => $thisLang,
                         )
                     );
@@ -694,13 +695,12 @@ class Field
                     $done = safe_upsert(
                         'txp_lang',
                         array(
-                            'name'  => $inline_help_reference,
                             'data'  => $inlineHelp,
+                            'event' => 'common',
                             'owner' => 'custom_field',
                         ),
                         array(
                             'name'  => $inline_help_reference,
-                            'event' => 'common',
                             'lang'  => $thisLang,
                         )
                     );

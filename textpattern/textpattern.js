@@ -2601,7 +2601,7 @@ textpattern.Route.add('meta.meta_edit', function ()
     var knownRenderers = [];
     var $optionSet = $('.edit-meta-options');
     var $optionRows = $optionSet.find('.edit-meta-options-rows');
-    var $optionTemplate = $optionRows.children('.edit-meta-option').first().clone();
+    var $optionTemplate = $optionSet.find('.edit-meta-option-template').contents().find('.edit-meta-option').first().clone();
     var nextOptionIndex = parseInt($optionSet.attr('data-next-index'), 10) || 0;
 
     $('#meta_details').on('input change', '#meta-default-input input, #meta-default-input textarea, [name^="options[value]"]', function ()

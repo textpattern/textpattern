@@ -141,10 +141,25 @@ function entity_list($message = '')
         );
 
     $createBlock[] =
+        form(
+            graf(
+                tag(gTxt('create_entity'), 'label', array('for' => 'entity_new')) . br .
+                Txp::get('\Textpattern\UI\Input', 'title', 'text')->setAtts(array(
+                    'id'        => 'entity_new',
+                    'size'      => INPUT_REGULAR,
+//                    'maxlength' => $fieldSizes['title'],
+                ))->setBool('required')
+            ) .
+            graf(
+                fInput('submit', '', gTxt('create')) .
+                eInput('entity') .
+                sInput('entity_edit')
+            )
+        );/*
         n.tag(
             sLink('entity', 'entity_edit', gTxt('create_entity'), 'txp-button'),
             'div', array('class' => 'txp-control-panel')
-        );
+        );*/
 
     $createBlock = implode(n, $createBlock);
     $contentBlock = '';
@@ -414,7 +429,9 @@ function entity_edit($message = '')
     if ($id && $type = safe_row('*', 'txp_meta_entity', "id = $id")) {
         extract($type);
     } else {
-        list($id, $name, $label, $table_id) = array(0, '', '', 1);
+        $label = gps('title');
+        $name = str_replace('-', '_', strtolower(sanitizeForUrl($label)));
+        list($id, $table_id) = array(0, 1);
     }
 
     $caption = gTxt($id ? 'edit_entity' : 'create_entity');
