@@ -61,6 +61,13 @@ class Field
     protected $options = array();
 
     /**
+     * SQL query used to populate query-backed renderer options.
+     *
+     * @var string
+     */
+    protected $optionQuery = '';
+
+    /**
      * Field content.
      *
      * @var array
@@ -200,11 +207,26 @@ class Field
                     }
                 }
 
+                if (!is_array($this->definition)) {
+                    $this->definition = array();
+                }
+
+                $this->definition += array(
+                    'id'           => 0,
+                    'name'         => '',
+                    'data_type'    => 'varchar',
+                    'render'       => 'textInput',
+                    'family'       => null,
+                    'textfilter'   => null,
+                    'delimiter'    => null,
+                );
+
                 $renderers = \Txp::get('\Textpattern\Meta\DataType')->getRenderers();
+                $renderer = isset($this->definition['render']) ? $this->definition['render'] : null;
 
                 // @todo what if the type isn't in the list? Choose a default type? Throw an exception?
-                if (isset($renderers[$this->definition['render']])) {
-                    $this->dataType = $renderers[$this->definition['render']];
+                if ($renderer !== null && isset($renderers[$renderer])) {
+                    $this->dataType = $renderers[$renderer];
                 }
             }
         }
@@ -270,35 +292,97 @@ class Field
      * Retrieve any options for this field from the DB. Chainable.
      *
      * @param bool   $force true = always fetch the data from the database, false = use cached value
+     * @param array  $context Values available to `{field:name}` placeholders
      */
 
-    public function loadOptions($force = false)
+    public function loadOptions($force = false, $context = null)
     {
         if (!$this->options || $force) {
-            $hasOptions = (!empty($this->dataType['options'])) ? true : false;
+            $this->options = array();
+            $hasOptions = !empty($this->dataType['options']);
+            $hasQuery = false;
 
             if ($hasOptions) {
-                $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
-                $storageType = $dataTypes[$this->definition['data_type']]['type'];
-                $this->options = safe_rows(
-                    'value_id, value AS name',
-                    'txp_meta_value_'.$storageType,
-                    "table_id = 0 AND meta_id = '" . $this->definition['id'] . "' AND content_id = 0 ORDER BY value_id"
-                );
-/*
-                if (!$this->options) {
-                    $this->options = safe_rows(
-                        'ordinal AS value_id, name',
+                $query = isset($this->definition['option_query']) ?
+                    trim((string)$this->definition['option_query']) :
+                    safe_field(
+                        'name',
                         'txp_meta_options',
-                        "meta_id='" . $this->definition['id'] . "' AND type='option' ORDER BY ordinal"
+                        "meta_id = '" . $this->definition['id'] . "' AND type = 'query'"
                     );
-                }
-*/
-                // Find the labels and add them to the structure.
-                foreach ($this->options as $idx => $row) {
-                    $this->options[$idx]['label'] = gTxt($this->getOptionReference($this->definition['id'], $row['value_id']));
+
+                if ($query !== false) {
+//                    $query = html_entity_decode($query, ENT_QUOTES, 'UTF-8');
+                    $this->optionQuery = trim($query);
+                    $tables = \Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap();
+                    $tableIds = array_column($tables, 'key', 'table');
+
+                    if ($query !== '' && is_array($context)) {
+                        $query = preg_replace_callback(
+                            '/\{([A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\}/',
+                            function ($match) use ($context, $tableIds) {
+                                if ($match[1] === '') {
+                                    $key = $match[2];
+                                    $value = array_key_exists($key, $context) ? $context[$key] : null;
+
+                                    if (is_array($value)) {
+                                        $value = implode(',', $value);
+                                    }
+
+                                    return $value === null ? 'NULL' : "'" . doSlash((string)$value) . "'";
+                                }
+                                if (!isset($tableIds[$match[1]])) {
+                                    return 'NULL';
+                                }
+                                $aliases = buildCustomSql(getCustomFields($tableIds[$match[1]], null, null));
+
+                                return isset($aliases['columns'][$match[2]]) ?
+                                    $aliases['columns'][$match[2]] :
+                                    $match[1] . '.' . $match[2];
+                            },
+                            $query
+                        );
+
+                        $query = preg_replace('/\{([A-Za-z_][A-Za-z0-9_]*)\}/', PFX.'$1 AS $1', $query);//dmp($query);
+
+                        if ($rows = getRows($query)) {
+                            foreach ($rows as $idx => $row) {
+                                if (!array_key_exists('value', $row) || !array_key_exists('label', $row)) {
+                                    continue;
+                                }
+
+                                $this->options[] = array(
+                                    'value_id' => $idx,
+                                    'name'     => (string)$row['value'],
+                                    'label'    => $row['label'] === null ? (string)$row['value'] : (string)$row['label'],
+                                );
+                            }
+                        }
+                    }
+                } else {
+                    $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+                    $storageType = $dataTypes[$this->definition['data_type']]['type'];
+                    $this->options = safe_rows(
+                        'value_id, value AS name',
+                        'txp_meta_value_'.$storageType,
+                        "table_id = 0 AND meta_id = '" . $this->definition['id'] . "' AND content_id = 0 ORDER BY value_id"
+                    );
+    /*
+                    if (!$this->options) {
+                        $this->options = safe_rows(
+                            'ordinal AS value_id, name',
+                            'txp_meta_options',
+                            "meta_id='" . $this->definition['id'] . "' AND type='option' ORDER BY ordinal"
+                        );
+                    }
+    */
+                    // Find the labels and add them to the structure.
+                    foreach ($this->options as $idx => $row) {
+                        $this->options[$idx]['label'] = gTxt($this->getOptionReference($this->definition['id'], $row['value_id']));
+                    }
                 }
             }
+
         }
 
         return $this;
@@ -332,6 +416,20 @@ class Field
 
     private function saveFieldValues($id, $tableName, $data, $hasTextfilter, $language, $dataType)
     {
+        if (array_key_exists('option_query', $data)) {
+            safe_delete('txp_meta_options', "meta_id = $id AND type = 'query'");
+
+            $query = trim((string)$data['option_query']);
+            if ($query !== '') {
+                $query = str_replace(array("\r\n", "\r"), "\n", $query);
+                safe_query(
+                    'INSERT INTO '.safe_pfx('txp_meta_options').
+                    ' (meta_id, type, name, ordinal) '.
+                    "VALUES ($id, 'query', '$query', 0)"
+                );
+            }
+        }
+
         if (array_key_exists('default', $data)) {
             $default = $data['default'];
 
@@ -434,6 +532,9 @@ class Field
         extract($data);
         $default = isset($default) ? $default : '';
         $options = isset($options) ? $options : '';
+        $option_query = isset($option_query) ? (string)$option_query : '';
+//        $option_query = html_entity_decode($option_query, ENT_QUOTES, 'UTF-8');
+        $option_query_present = array_key_exists('option_query', $data);
 
         $id = isset($id) ? intval($id) : 0;
         $table_prefix = 'txp_meta_value_';
@@ -473,6 +574,19 @@ class Field
         $data_type = isset($data_type) && $data_type !== '' ? $data_type : $dataTypeObj->getDefaultType($render);
         $textfilter = isset($textfilter) ? $textfilter : null;
 
+        if ($option_query_present) {
+            $option_query = trim($option_query);
+
+            if ($option_query !== '' &&
+                (!preg_match('/\A\s*SELECT\b/i', $option_query) ||
+                preg_match('/[;]/', $option_query) ||
+                preg_match('/\b(INTO\s+(OUTFILE|DUMPFILE)|FOR\s+UPDATE|LOCK\s+IN\s+SHARE\s+MODE)\b/i', $option_query))) {
+                $this->message = array(gTxt('meta_save_failed'), E_ERROR);
+
+                return $this->message;
+            }
+        }
+
         if (!is_string($data_type) || !isset($data_types[$data_type])) {
             $this->message = array(gTxt('meta_save_failed'), E_ERROR);
 
@@ -484,8 +598,8 @@ class Field
         $has_textfilter = (in_array($data_type, array('varchar', 'text'), true)
             && $textfilter !== null
             && $textfilter !== ''
-            && $renderer_type['textfilter']);
-        $has_delimiter = ($data_type !== 'virtual' && $delimiter !== '' && $renderer_type['delimited']);
+            && !empty($renderer_type['textfilter']));
+        $has_delimiter = ($data_type !== 'virtual' && $delimiter !== '' && !empty($renderer_type['delimited']));
 
         callback_event_ref('meta_ui', 'validate_save', 0, $this->definition, $constraints);
         $validator = new \Textpattern\Validator\Validator($constraints);
@@ -534,9 +648,10 @@ class Field
                 }
 
                 if ($ok) {
-                    list($name_orig, $render_orig) = isset($data_orig)
-                        ? array($data_orig['name'], $data_orig['render'])
-                        : array($name, $render);
+                    list($name_orig, $render_orig) = array(
+                        isset($data_orig['name']) ? $data_orig['name'] : $name,
+                        isset($data_orig['render']) ? $data_orig['render'] : $render,
+                    );
                     $data_type_orig = $renderer_type;
 
                     if (!safe_exists($table_name)) {
@@ -570,14 +685,6 @@ class Field
                         if ($content_types) {
                             $idSelect = 'SELECT table_id, content_id FROM '.PFX."txp_meta_registry WHERE type_id IN ($cTypes)";
                             safe_delete($table_name_orig, "meta_id = $id AND table_id != 0 AND (table_id, content_id) NOT IN ($idSelect)");
-/*                            foreach ($content_types as $ct) {
-                                $table_id = \Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($ct);
-                                // Ensure the content type exists.
-                                if ($table_id) {
-                                    $idSelect = 'SELECT content_id FROM '.PFX."txp_meta_registry WHERE type_id = $ct";
-                                    safe_delete($table_name_orig, "meta_id = $id AND table_id = $table_id AND content_id NOT IN ($idSelect)");
-                                }
-                            }*/
                         } else {
                             safe_delete($table_name_orig, "meta_id = $id AND table_id != 0");
                         }
@@ -588,7 +695,7 @@ class Field
                         if ($table_name_orig !== $table_name) {
                             $has_textfilter_orig = (in_array($old_data_type, array('varchar', 'text'), true)
                                 && isset($render_types[$render_orig])
-                                && $data_type_orig['textfilter']);
+                                && !empty($data_type_orig['textfilter']));
                             $migrationColumns = 'table_id, meta_id, content_id, value_id, value';
                             $migrationValues = 'table_id, meta_id, content_id, value_id, value';
 
@@ -628,10 +735,18 @@ class Field
                         $valueData['default'] = $default;
                     }
 
-                    if ($writeOptions && !empty($renderer_type['options'])) {
+                    if ($writeOptions && !$option_query_present && !empty($renderer_type['options'])) {
                         $valueData['options'] = $options;
                     } elseif (empty($renderer_type['options']) && !empty($data_type_orig['options'])) {
                         $valueData['options'] = array();
+                    } elseif ($option_query_present && !empty($renderer_type['options'])) {
+                        $valueData['options'] = array();
+                    }
+
+                    if ($option_query_present) {
+                        $valueData['option_query'] = $option_query;
+                    } else {
+                        $valueData['option_query'] = '';
                     }
 
                     $this->saveFieldValues($id, $table_name, $valueData, $has_textfilter, $thisLang, $data_type);
@@ -718,6 +833,7 @@ class Field
                         'render_orig',
                         'options',
                         'default',
+                        'option_query',
                         'family',
                         'textfilter',
                         'delimiter',
@@ -770,7 +886,7 @@ class Field
         $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
         $storageType = $dataTypes[$this->definition['data_type']]['type'];
         safe_delete('txp_meta_value_'.$storageType, 'meta_id = '.$this_id);
-//        safe_delete('txp_meta_options', 'meta_id = '.$this_id);
+        safe_delete('txp_meta_options', 'meta_id = '.$this_id);
         safe_delete('txp_lang', $langClause);
         safe_delete('txp_meta', 'id = '.$this_id);
         safe_delete('txp_meta_fieldsets', 'meta_id = '.$this_id);
@@ -851,12 +967,17 @@ class Field
                 case 'content':
                     $out[$item] = $this->content;
                     break;
+                case 'option_query':
+                    $out[$item] = $this->optionQuery;
+                    break;
                 case 'title':
-                    $out[$item] = $this->definition['title'][$this->lang];
+                    $out[$item] = isset($this->definition['title'][$this->lang])
+                        ? $this->definition['title'][$this->lang]
+                        : '';
                     break;
                 default:
                     if (in_array($item, $this->properties)) {
-                        $out[$item] = $this->definition[$item];
+                        $out[$item] = isset($this->definition[$item]) ? $this->definition[$item] : null;
                     }
                     break;
             }
@@ -1000,7 +1121,7 @@ class Field
      * @return HTML
      */
 
-    public function render($preview = false, $atts = array(), $labelAtts = array())
+    public function render($preview = false, $atts = array(), $labelAtts = array(), $queryContext = array())
     {
         $widget = '';
         $num = $this->get('id');
@@ -1028,8 +1149,8 @@ class Field
             }
         }
 
-        if (isset($this->dataType['options']) && $this->dataType['options'] === true) {
-            $options = $this->loadOptions()->get('options');
+        if (!empty($this->dataType['options']) && $this->dataType['options'] === true) {
+            $options = $this->loadOptions(false, $queryContext)->get('options');
         }
 
         switch ($type) {
@@ -1050,7 +1171,9 @@ class Field
                 $vals = array();
 
                 foreach ($options as $idx => $opt) {
-                    $vals[$opt['name']] = gTxt($this->getOptionReference($num, $opt['value_id']));
+                    $vals[$opt['name']] = isset($opt['label'])
+                        ? $opt['label']
+                        : gTxt($this->getOptionReference($num, $opt['value_id']));
                 }
 
                 $widget = \Txp::get('\Textpattern\UI\RadioSet', $name, $vals, implode('', $thisContent));
@@ -1065,7 +1188,9 @@ class Field
                 $vals = array();
 
                 foreach ($options as $idx => $opt) {
-                    $vals[$opt['name']] = gTxt($this->getOptionReference($num, $opt['value_id']));
+                    $vals[$opt['name']] = isset($opt['label'])
+                        ? $opt['label']
+                        : gTxt($this->getOptionReference($num, $opt['value_id']));
                 }
 
                 // @todo Beef up tags with some form of wraptag? ul/li would be handy here.
@@ -1076,7 +1201,9 @@ class Field
                 $vals = array();
 
                 foreach ($options as $idx => $opt) {
-                    $vals[$opt['name']] = gTxt($this->getOptionReference($num, $opt['value_id']));
+                    $vals[$opt['name']] = isset($opt['label'])
+                        ? $opt['label']
+                        : gTxt($this->getOptionReference($num, $opt['value_id']));
                 }
 
                 $widget = \Txp::get('\Textpattern\UI\Select', $name, $vals, $thisContent)

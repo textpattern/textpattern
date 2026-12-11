@@ -983,13 +983,13 @@ function gps($thing, $default = '')
  * }
  */
 
-function gpsa($array)
+function gpsa($array, $default = '')
 {
     if (is_array($array)) {
         $out = array();
 
         foreach ($array as $a) {
-            $out[$a] = gps($a);
+            $out[$a] = gps($a, $default);
         }
 
         return $out;
@@ -4601,8 +4601,8 @@ function getCustomFields($type = 'article', $when = null, $by = 'id')
 
     if ($out === null) {
         $out = array();
-        $tableColumns = \Txp::get('\Textpattern\Meta\ContentType')->getColumn();
-        $contentTypes = \Txp::get('\Textpattern\Meta\ContentType')->getId();
+//        $tableColumns = \Txp::get('\Textpattern\Meta\ContentType')->getColumn();
+//        $contentTypes = \Txp::get('\Textpattern\Meta\ContentType')->getId();
     }
 
     if ($when === null) {
@@ -4614,6 +4614,12 @@ function getCustomFields($type = 'article', $when = null, $by = 'id')
 
     if (!isset($out[$when][$type])) {
         $out[$when][$type] = array();
+        $columnMap = \Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap($type);
+
+        if (empty($columnMap)) {
+            return array();
+        }
+
         $cfs = Txp::get('\Textpattern\Meta\FieldSet', $type)
             ->filterCollectionAt($when);
 
@@ -4633,8 +4639,9 @@ function getCustomFields($type = 'article', $when = null, $by = 'id')
             $out[$when][$type]['by_created'][$thisId] = $def->get('created');
             $out[$when][$type]['by_modified'][$thisId] = $def->get('modified');
             $out[$when][$type]['by_expires'][$thisId] = $def->get('expires');
-            $out[$when][$type]['by_column'][$thisId] = isset($tableColumns[$type]) ? $tableColumns[$type] : 0;
-            $out[$when][$type]['by_content_id'][$thisId] = isset($contentTypes[$type]) ? $contentTypes[$type] : 0;
+            $out[$when][$type]['by_column'][$thisId] = isset($columnMap['column']) ? $columnMap['column'] : 0;
+            $out[$when][$type]['by_table_id'][$thisId] = isset($columnMap['id']) ? $columnMap['id'] : 0;
+//            $out[$when][$type]['by_content_id'][$thisId] = isset($contentTypes[$type]) ? $contentTypes[$type] : 0;
         }
 
         ksort($out, SORT_NUMERIC);
@@ -4700,7 +4707,7 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
         $dataTypeMap = \Txp::get('\Textpattern\Meta\DataType')->getRenderers();
 
         foreach ($dataTypeMap as $k => $def) {
-            if ($def['delimited']) {
+            if (!empty($def['delimited'])) {
                 $delimited[] = $k;
             }
         }
@@ -4715,13 +4722,9 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
     $pairs = (array)$pairs;
     $pairs += array_fill_keys(getCustomFields(), null);
 
-    $table_id = 1; // 'textpattern' table atm
-    $table = Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap($table_id);
-    $idColumn = isset($table['column']) ? $table['column'] : false;
-
     $columns = $where = array();
 
-    if ($idColumn && $pairs && isset($custom['by_name'])) {
+    if ($pairs && isset($custom['by_name'])) {
         foreach ($pairs as $k => $val) {
             if (isset($custom['by_name'][$k])) {
                 $no = $custom['by_name'][$k];
@@ -4731,7 +4734,8 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
                 $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
                 $storageType = isset($dataTypes[$dataType]) ? $dataTypes[$dataType]['type'] : $dataType;
                 $tableName = PFX.'txp_meta_value_' . $storageType;
-//                $idColumn = $custom['by_column'][$no];
+                $idColumn = $custom['by_column'][$no];
+                $table_id = $custom['by_table_id'][$no];
                 $virtual = $dataType === 'virtual' || $custom['by_callback'][$no] === 'virtual';
 
                 if ($virtual) {

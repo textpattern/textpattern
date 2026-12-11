@@ -56,7 +56,7 @@ if ($event == 'entity') {
 
 
 /**
- * The main panel listing all meta data (custom fields).
+ * The main panel listing all entities (custom fields collections).
  *
  * @param string|array $message The activity message
  */
@@ -129,7 +129,7 @@ function entity_list($message = '')
             'id' => array('can_list' => true),
         ));
 
-    $search_render_options = array('placeholder' => 'search_meta');
+    $search_render_options = array('placeholder' => 'search');
 
     $searchBlock =
         n.tag(
@@ -246,14 +246,20 @@ function entity_list($message = '')
                 extract($a);
 
                 $edit_url['id'] = $id;
-                
+
                 if ($meta = safe_column(array('id', 'name'), 'txp_meta', 'id IN (SELECT meta_id FROM '.PFX."txp_meta_fieldsets WHERE type_id = $id) ORDER BY name")) {
                     array_walk($meta, function(&$v, $k) {
                         $v = eLink('meta', 'meta_edit', 'id', $k, $v);
                     });
-                }
 
-                $meta = $meta ? implode(br, $meta) : '';
+                    $meta = tag(
+                        tag(implode(sp, array_keys($meta)), 'summary').
+                        join(br, $meta) . n,
+                        'details'
+                    );
+                } else {
+                    $meta = gTxt('none');
+                }
 /*
 TODO: constraints
                 $validator->setConstraints(array(new CategoryConstraint($meta_category, array('type' => 'meta'))));

@@ -78,17 +78,15 @@ safe_create(
     `ordinal` smallint(5) unsigned NULL DEFAULT NULL,
     PRIMARY KEY (`type_id`,`meta_id`)"
 );
-/*
 // Allow multi-select options and constraints to be defined.
 safe_create(
     "txp_meta_options",
     "`meta_id` int(12) NULL DEFAULT NULL,
     `type`  varchar(31) NULL DEFAULT 'option',
-    `name`  varchar(192) NULL DEFAULT NULL,
+    `name`  mediumtext NULL DEFAULT NULL,
     `ordinal` int(11) NULL DEFAULT 0,
-    KEY `meta_id` (`meta_id`,`name`)"
+    KEY `meta_id` (`meta_id`)"
 );
-*/
 // Only varchar fields are catered for on update, since they were
 // Txp's only official custom field type prior to this version.
 //

@@ -209,6 +209,7 @@ class DataType implements \IteratorAggregate
     protected $typesBy = array(
         'delimited' => array(),
         'options' => array(),
+        'query' => array(),
         'textfilter' => array(),
     );
 
@@ -229,11 +230,11 @@ class DataType implements \IteratorAggregate
 
         callback_event_ref('txp.meta', 'data.types', 0, $catalog);
 
-        $this->dataTypeMap = $catalog['data_types'];
-        $this->inputTypeMap = $catalog['input_types'];
-        $this->rendererMap = $catalog['renderers'];
-        $this->defaultTypeMap = $catalog['default_types'];
-        $this->renderersByDataType = $catalog['renderers_by_data_type'];
+        $this->dataTypeMap = isset($catalog['data_types']) ? $catalog['data_types'] : array();
+        $this->inputTypeMap = isset($catalog['input_types']) ? $catalog['input_types'] : array();
+        $this->rendererMap = isset($catalog['renderers']) ? $catalog['renderers'] : array();
+        $this->defaultTypeMap = isset($catalog['default_types']) ? $catalog['default_types'] : array();
+        $this->renderersByDataType = isset($catalog['renderers_by_data_type']) ? $catalog['renderers_by_data_type'] : array();
     }
 
     /**
@@ -331,7 +332,7 @@ class DataType implements \IteratorAggregate
                 $map = $this->rendererMap;
 
                 foreach ($map as $key => $data_type) {
-                    if (!empty($data_type[$column])) {
+                    if (isset($data_type[$column]) && !empty($data_type[$column])) {
                         $this->typesBy[$column][] = $key;
                     }
                 }

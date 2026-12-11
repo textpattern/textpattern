@@ -47,6 +47,7 @@ if ($event == 'meta') {
         'family',
         'textfilter',
         'delimiter',
+        'option_query',
         'created',
         'reset_time',
         'modified',
@@ -189,7 +190,7 @@ function meta_list($message = '')
             'id' => array('can_list' => true),
         ));
 
-    $search_render_options = array('placeholder' => 'search_meta');
+    $search_render_options = array('placeholder' => 'search');
 
     $searchBlock =
         n.tag(
@@ -280,10 +281,6 @@ function meta_list($message = '')
                             (('name' == $sort) ? "$dir " : '').'txp-list-col-name'
                     ).
                     column_head(
-                        'entity', 'content_type', 'meta', false, $switch_dir, $crit, $search_method,
-                            (('content_type' == $sort) ? "$dir " : '').'txp-list-col-content-type'
-                    ).
-                    column_head(
                         'render', 'render', 'meta', true, $switch_dir, $crit, $search_method,
                             (('render' == $sort) ? "$dir " : '').'txp-list-col-render'
                     ).
@@ -302,6 +299,10 @@ function meta_list($message = '')
                     column_head(
                         'expires', 'expires', 'meta', true, $switch_dir, $crit, $search_method,
                             (('expires' == $sort) ? "$dir " : '').'txp-list-col-expires date'
+                    ).
+                    column_head(
+                        'entity', 'content_type', 'meta', false, $switch_dir, $crit, $search_method,
+                            (('content_type' == $sort) ? "$dir " : '').'txp-list-col-content-type'
                     )
                 ).
                 n.tag_end('thead').
@@ -331,8 +332,14 @@ TODO: constraints
                 $meta_labels = array();
 
                 foreach (do_list_unique($meta_content_type) as $_ct) {
-                    $meta_labels[] = eLink('entity', 'entity_edit', 'id', $_ct, isset($all_content_types[$_ct]) ? txpspecialchars($all_content_types[$_ct]) : $_ct);
+                    $meta_labels[$_ct] = eLink('entity', 'entity_edit', 'id', $_ct, isset($all_content_types[$_ct]) ? txpspecialchars($all_content_types[$_ct]) : $_ct);
                 }
+
+                $meta_labels = $meta_labels ? tag(
+                        tag(implode(sp, array_keys($meta_labels)), 'summary').
+                        join(br, $meta_labels) . n,
+                        'details'
+                    ) : '';
 
                 $contentBlock .= tr(
                     td(
@@ -343,9 +350,6 @@ TODO: constraints
                     ).
                     td(
                         href(txpspecialchars($meta_name), $edit_url, ' title="'.gTxt('edit').'"'), '', 'txp-list-col-name'
-                    ).
-                    td(
-                        implode(br, $meta_labels), '', 'txp-list-col-content-type'
                     ).
                     td(
                         txpspecialchars($meta_render), '', 'txp-list-col-render'
@@ -361,6 +365,9 @@ TODO: constraints
                     ).
                     td(
                         txpspecialchars($meta_expires), '', 'txp-list-col-expires date'
+                    ).
+                    td(
+                        $meta_labels, '', 'txp-list-col-content-type'
                     )
                 );
 
@@ -482,6 +489,8 @@ function meta_edit($message = '')
     $name = str_replace('-', '_', strtolower(sanitizeForUrl($label_ref)));
     $help_ref = '';
     $inline_help_ref = '';
+    $option_query = '';
+    $option_query_present = false;
     $options = $content_types = array();
 
     $rs = array();
@@ -514,6 +523,8 @@ function meta_edit($message = '')
 
             $default = $cf->get('default');
             $options = $cf->get('options');
+            $option_query = $cf->get('option_query');
+            $option_query_present = $option_query !== '';
             $content_types = safe_column_num('type_id', 'txp_meta_fieldsets', "meta_id = $id");
         }
 
@@ -565,7 +576,23 @@ function meta_edit($message = '')
         );
         $optionsInput = tag(
             tag(gTxt('options'), 'legend').
-            hInput('options_present', '1').
+            n.tag(
+                n.tag_void('input', array(
+                    'class'   => 'checkbox'.($option_query_present ? ' active' : ''),
+                    'id'      => 'option_query_present',
+                    'type'    => 'checkbox',
+                    'checked' => $option_query_present,
+                    'value'   => '1',
+                )).
+                n.tag(gTxt('db_query'), 'label', array('for' => 'option_query_present')),
+                'div',
+                array('class' => 'edit-meta-option-query-toggle')
+            ).
+            n.tag(
+                text_area('option_query', 0, 0, $option_query, 'option_query'),
+                'div',
+                array('class' => 'edit-meta-option-query')
+            ).
             $optionsTable,
             'fieldset',
             array(
@@ -728,13 +755,19 @@ function meta_save()
             } else {
                 $varray['default'] = (string)$default;
 
-                if (ps('options_present')) {
-                    $options = ps('options');
+                if (ps('option_query', null) !== null) {
+                    $varray['option_query'] = ps('option_query');
+                } else {
+                    unset($varray['option_query']);
 
-                    if (!is_array($options)) {
-                        $message = array(gTxt('meta_save_failed'), E_ERROR);
-                    } else {
-                        $varray['options'] = $options;
+                    if (ps('options', null) !== null) {
+                        $options = ps('options');
+
+                        if (!is_array($options)) {
+                            $message = array(gTxt('meta_save_failed'), E_ERROR);
+                        } else {
+                            $varray['options'] = $options;
+                        }
                     }
                 }
             }

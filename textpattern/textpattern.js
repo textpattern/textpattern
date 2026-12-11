@@ -2754,6 +2754,21 @@ textpattern.Route.add('meta.meta_edit', function ()
         });
     }
 
+    function updateOptionQueryMode()
+    {
+        var $queryToggle = $('#option_query_present');
+        var useQuery = $queryToggle.prop('checked');
+        var $querySet = $('.edit-meta-option-query');
+        var $optionTable = $optionSet.find('.txp-list');
+
+        $queryToggle.prop('disabled', false);
+        $querySet.toggle(useQuery).find(':input').prop('disabled', !useQuery);
+        $optionTable.toggle(!useQuery);
+        $optionRows.find(':input, button').prop('disabled', useQuery);
+    }
+
+    $('#option_query_present').change(updateOptionQueryMode);
+
     $('#render').change(function (e)
     {
         var meVal = $(this).val();
@@ -2768,7 +2783,8 @@ textpattern.Route.add('meta.meta_edit', function ()
         }
 
         if ($.inArray(meVal, option_map) > -1) {
-            $optionSet.show().find(':input').prop('disabled', false);
+            $optionSet.show();
+            updateOptionQueryMode();
         } else {
             $optionSet.hide().find(':input').prop('disabled', true);
         }
