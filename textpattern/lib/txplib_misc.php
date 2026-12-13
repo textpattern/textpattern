@@ -3310,10 +3310,12 @@ function txp_get_contents($file, $opts = null)
     if (extension_loaded('curl')) {
         $ch = curl_init($file);
         // Set cURL options
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_POST, strtoupper($opts['method']) == 'POST');
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $opts['content']);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, (array)$opts['header']);
+        curl_setopt_array($ch, array(
+            CURLOPT_RETURNTRANSFER => 1,
+            CURLOPT_POST => strtoupper($opts['method']) == 'POST',
+            CURLOPT_POSTFIELDS => $opts['content'],
+            CURLOPT_HTTPHEADER => (array)$opts['header']
+        ));
 
         $contents = curl_exec($ch);
         safe_curl_close($ch);

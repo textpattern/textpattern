@@ -2031,8 +2031,8 @@ textpattern.Route.add('article, list', function () {
         if (e.target.id === 'entity-select') {
             const select = e.target;
             const fields = JSON.parse(select.options[select.selectedIndex].dataset.fields || "{}");
-            const typeInput = document.getElementById('meta-type');
-            const metaSelect = document.getElementById('meta-select');
+            const typeInput = document.getElementById('meta-type') || {};
+            const metaSelect = document.getElementById('meta-select') || {};
 
             if (typeInput) {
                 typeInput.value = select.options[select.selectedIndex].value;
@@ -2064,21 +2064,6 @@ textpattern.Route.add('article, list', function () {
 
 // Write panel.
 textpattern.Route.add('article', function () {
-    document.addEventListener('change', function (e) {
-        if (e.target.id === 'meta-select') {
-            Array.from(e.target.options).forEach(option => {
-                if (e.isTrusted && !option.disabled) option.dataset.selected = option.selected;
-                let ct = document.getElementById('custom-container-'+option.value);
-                if (ct) {
-                    ct.querySelectorAll('input, select, textarea').forEach(child => {
-                        child.disabled = option.disabled || !option.selected;
-                    });
-                    ct.classList.toggle('hidden', option.disabled || !option.selected);
-                }
-            });
-        }
-    }, true);
-    document.getElementById('meta-select')?.dispatchEvent(new Event('change', { bubbles: true }));
     // Assume users would not change the timestamp if they wanted to
     // 'publish now'/'reset time'.
     $(document).on('change',
@@ -2433,6 +2418,22 @@ textpattern.Route.add('article, file, image', function () {
     $(document).on('submit', '#delete-file, #delete-image, #delete-article', function() {
         return verify(textpattern.gTxt('confirm_delete_popup'));
     });
+
+    document.addEventListener('change', function (e) {
+        if (e.target.id === 'meta-select') {
+            Array.from(e.target.options).forEach(option => {
+                if (e.isTrusted && !option.disabled) option.dataset.selected = option.selected;
+                let ct = document.getElementById('custom-container-'+option.value);
+                if (ct) {
+                    ct.querySelectorAll('input, select, textarea').forEach(child => {
+                        child.disabled = option.disabled || !option.selected;
+                    });
+                    ct.classList.toggle('hidden', option.disabled || !option.selected);
+                }
+            });
+        }
+    }, true);
+    document.getElementById('meta-select')?.dispatchEvent(new Event('change', { bubbles: true }));
 });
 
 textpattern.Route.add('file, image', function () {

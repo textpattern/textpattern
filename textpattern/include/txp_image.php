@@ -932,8 +932,9 @@ function image_edit($message = '', $id = '')
                         ) .
                         hInput('thumbnail', ($canThumb ? $thumbnail : THUMB_AUTO)) .
                         pluggable_ui('image_ui', 'extend_detail_form', '', $rs) .
+                        $created .
+                        (\Txp::get('\Textpattern\Meta\FieldSet', $type, $rs['id'])->render()) .
                         pluggable_ui('image_ui', 'custom_fields', join(n, $cfBlock), $rs) .
-                        $created.
                         graf(
                             ($can_delete
                                 ? tag_void('input', array(
@@ -1239,6 +1240,8 @@ function image_save()
             "id = '$id'"
         )
     ) {
+        $meta_id = array_filter(array_map('intval', (array)ps('meta', null)));
+        $mfs->update($meta_id, $type);
         $mfs->store($_POST, $type, $id);
         $message = gTxt('image_updated', array('{name}' => doStrip($name)));
         update_lastmod('image_saved', compact('id', 'name', 'category', 'alt', 'caption', 'thumbnail'));

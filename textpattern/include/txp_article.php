@@ -1540,17 +1540,6 @@ function article_partial_custom_field($rs, $cf, $meta_type = 1)
     $table_id = 1;//Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($meta_type);
     $ref = $rs['ID'] ? array($rs['ID'], $table_id) : null;
 
-    if (is_string($cf)) {
-        preg_match('/custom_field_([0-9]+)/', $cf, $m);
-
-        if ($num = !empty($m[1]) ? $m[1] : 0) {
-            $cfs = Txp::get('\Textpattern\Meta\FieldSet', $meta_type, $ref)
-                ->filterCollectionAt($rs['sPosted'] ? $rs['sPosted'] : $txpnow);
-            $cf = $cfs->getItem($num);
-            $cf->loadContent($ref, true)->loadTitles();
-        }
-    }
-
     if (!empty($cf)) {
         $hidden = !in_array($cf->get('id'), $rs['$meta_type']);
         $out = $cf->render(can_modify($rs),
@@ -1746,21 +1735,7 @@ function article_partial_custom_fields($rs)
 
     if ($cfs instanceof \Textpattern\Meta\FieldSet) {
         foreach ($cfs->getIterator() as $cf) {
-            $cfId = $cf->get('id');
-            $cfName = $cf->get('name');
             $cf->loadContent($ref, true)->loadTitles();
-            $fieldCol = $cf->getValueField();
-            $values = array();
-
-            foreach ($cf->getContent() as $row) {
-                if (is_array($row) && isset($row[$fieldCol])) {
-                    $values[] = $row[$fieldCol];
-                } elseif (!is_array($row)) {
-                    $values[] = $row;
-                }
-            }
-
-            $rs['custom_'.$cfId] = $rs[$cfName] = implode(',', $values);
         }
     }
 

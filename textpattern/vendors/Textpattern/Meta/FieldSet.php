@@ -492,6 +492,28 @@ class FieldSet implements \IteratorAggregate
     }
 
     /**
+     * Render the collection select widget.
+     *
+     * @todo
+     */
+
+    public function render()
+    {
+        $fields = safe_column(array('id', 'name'), 'txp_meta', "id IN (" . implode(',', array_keys($this->typeKeys)) . ") ORDER BY name");
+        $selected = array_keys(array_intersect_key($this->typeKeys, $this->filterCollection));
+
+        return inputLabel(
+            'meta',
+            ($fields ? selectInput(
+                    array('name' => 'meta'),
+                    $fields, $selected, false, '', 'meta-select') : gTxt('none')).sLink('meta', '', gTxt('edit')),
+            'custom',
+            array('meta', 'instructions_meta'),
+            array('class' => 'txp-form-field meta')
+        );
+    }
+
+    /**
      * Reorder the collection by the given attribute. Chainable.
      *
      * @todo
