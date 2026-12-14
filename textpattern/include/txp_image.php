@@ -87,6 +87,7 @@ function image_list($message = '')
     global $app_mode, $file_max_upload_size, $txp_user, $event, $theme;
 
     $show_authors = !has_single_author('txp_image');
+    $entityLabels = \Txp::get('\Textpattern\Meta\ContentType')->getEntities(2, 'label'); // Images only.
 
     $fields = array(
         'id' => array(
@@ -118,6 +119,11 @@ function image_list($message = '')
             'column' => 'txp_image.category',
             'label' => 'category',
             'class' => 'category',
+        ),
+        'custom' => array(
+            'column' => $entityLabels ? 'entity.id' : '',
+            'label' => gTxt('custom'),
+            'class' => 'custom',
         ),
         'author' => array(
             'column' => 'txp_image.author',
@@ -166,7 +172,9 @@ function image_list($message = '')
     $sql_from =
         safe_pfx_j('txp_image') . "
         LEFT JOIN " . safe_pfx_j('txp_category') . " ON txp_category.name = txp_image.category AND txp_category.type = 'image'
-        LEFT JOIN " . safe_pfx_j('txp_users') . " ON txp_users.name = txp_image.author";
+        LEFT JOIN " . safe_pfx_j('txp_users') . " ON txp_users.name = txp_image.author
+        LEFT JOIN " . safe_pfx('txp_meta_registry') . " registry ON registry.table_id = 2 AND registry.content_id = txp_image.id
+        LEFT JOIN " . safe_pfx('txp_meta_entity') . " entity ON entity.id = registry.type_id";
 
     callback_event_ref($event, 'fields', 'list', $fields);
     callback_event_ref($event, 'from', 'list', $sql_from);
@@ -498,6 +506,11 @@ function image_list($message = '')
                     ) .
                     td(
                         $category, '', 'txp-list-col-category category' . $vc
+                    ) .
+                    td(
+                        isset($custom) && isset($entityLabels[$custom])
+                            ? eLink('entity', 'entity_edit', 'id', $custom, $entityLabels[$custom])
+                            : gTxt('none'), '', 'txp-list-col-custom custom'
                     ) .
                     (
                         $show_authors
