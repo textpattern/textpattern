@@ -571,7 +571,7 @@ function list_multiedit_form($page, $sort, $dir, $crit, $search_method)
     $statusa = has_privs('article.publish') ? $statuses : array_diff_key($statuses, array(STATUS_LIVE => 'live', STATUS_STICKY => 'sticky'));
     $status = selectInput('Status', $statusa, '', true);
     $authors = $all_authors ? selectInput('AuthorID', $all_authors, '', true) : '';
-    $options = array('add' => gTxt('add'), 'remove' => gTxt('remove'), 0 => array()) + selectCustom(1);
+    $options = array('add' => gTxt('add'), 'remove' => gTxt('remove'), '' => array(), 0 => gTxt('none')) + selectCustom(1);
     
     $custom = /*radioSet(array(gTxt('add'), gTxt('remove')), 'remove').*/
         ($options ? selectInput('entity', $options, '', false, '', 'entity-select') : '') .

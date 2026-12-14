@@ -551,7 +551,7 @@ function image_multiedit_form($page, $sort, $dir, $crit, $search_method)
     $authors = $all_image_authors ? selectInput('author', $all_image_authors, '', true) : '';
     $thumbTypes = thumb_type_select('thumbtype', get_pref(''));
 
-    $options = array('add' => gTxt('add'), 'remove' => gTxt('remove'), 0 => array()) + selectCustom(2);
+    $options = array('add' => gTxt('add'), 'remove' => gTxt('remove'), '' => array(), 0 => gTxt('none')) + selectCustom(2);
     $custom = 
         ($options ? selectInput('entity', $options, '', false, '', 'entity-select') : '') .
         selectInput('meta', safe_column(array('id', 'name'), 'txp_meta', '1 ORDER BY name'), array(), false, '', 'meta-select');

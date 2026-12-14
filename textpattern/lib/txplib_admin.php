@@ -1829,12 +1829,12 @@ function update_metas(array $selected, int $table = 0)
 
         if ($val == 'remove') {
         // Remove meta values.
-            $type && Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, false);
+            $type && Txp::get('\Textpattern\Meta\FieldSet', $type, array($id, $table))->update($metas, false);
         } elseif ($val == 'add') {
         // Add meta values.
-            $type && Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, true);
-        } elseif ($val = Txp::get('\Textpattern\Meta\ContentType')->getEntity((int)$val)) {
-            Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, $val);
+            $type && Txp::get('\Textpattern\Meta\FieldSet', $type, array($id, $table))->update($metas, true);
+        } else {
+            Txp::get('\Textpattern\Meta\FieldSet', $type, array($id, $table))->update($metas, $val);
         }
     }
 }
