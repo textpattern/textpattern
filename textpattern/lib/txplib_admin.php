@@ -1812,6 +1812,32 @@ function get_prefs_theme()
     return $out;
 }
 
+/**
+ * Updates meta values for selected items.
+ * @param array $selected The IDs of the selected items
+ * @param int $table The table ID
+ * @return void
+ */
+
+function update_metas(array $selected, int $table = 0)
+{
+    $metas = (array)ps('meta');
+    $val = ps('entity');
+
+    foreach ($selected as $id) {
+        $type = Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($id, $table);
+
+        if ($val == 'remove') {
+        // Remove meta values.
+            $type && Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, false);
+        } elseif ($val == 'add') {
+        // Add meta values.
+            $type && Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, true);
+        } elseif ($val = Txp::get('\Textpattern\Meta\ContentType')->getEntity((int)$val)) {
+            Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, $val);
+        }
+    }
+}
 
 /**
  * Renders an array of available ways to display the date.

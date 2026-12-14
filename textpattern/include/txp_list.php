@@ -311,8 +311,8 @@ function list_list($message = '', $post = '')
         $buttons[] = /*sLink('article', '', gTxt('create_article'), 'txp-button')*/form(
             fInput('submit', '', gTxt('create_article')).
             eInput('article').
-//            section_popup('', 'section').
-            ($types ? selectInput('type', $types, 1) : '')
+            tag(gTxt('section'), 'label', array('for' => 'section')) . section_popup('', 'section').
+            ($types ? tag(gTxt('custom'), 'label', array('for' => 'custom_type')) . selectInput('type', $types, 1, array('' => gTxt('none')), '', 'custom_type') : '')
         );
     }
 
@@ -743,7 +743,7 @@ function list_multi_edit()
             break;
         // Change meta.
         case 'changemeta':
-            $field = 'entity';
+            $field = '';
             $value = ps('entity');
 
             break;
@@ -772,21 +772,7 @@ function list_multi_edit()
         $message = gTxt('articles_modified', array('{list}' => join(', ', $selected)));
 
         if ($edit_method === 'changemeta') {
-            $metas = (array)ps('meta');
-
-            foreach ($selected as $id) {
-                $type = Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($id, 1);
-
-                if ($value == 'remove') {
-                // Remove meta values.
-                    $type && Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, false);
-                } elseif ($value == 'add') {
-                // Add meta values.
-                    $type && Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, true);
-                } elseif ($value = Txp::get('\Textpattern\Meta\ContentType')->getEntity((int)$value)) {
-                    Txp::get('\Textpattern\Meta\FieldSet', $type, $id)->update($metas, $value);
-                }
-            }
+            update_metas($selected, 1);
         } elseif ($edit_method === 'duplicate') {
             $rs = safe_rows_start("*", 'textpattern', "ID IN (" . join(',', $selected) . ")");
             $created = $selected = array();

@@ -2026,10 +2026,11 @@ textpattern.Route.add('login', function () {
 });
 
 // List panel.
-textpattern.Route.add('article, list', function () {
+textpattern.Route.add('article, image, list', function () {
     document.addEventListener('change', function (e) {
         if (e.target.id === 'entity-select') {
             const select = e.target;
+            let isNum = !isNaN(select.value);
             const fields = JSON.parse(select.options[select.selectedIndex].dataset.fields || "{}");
             const typeInput = document.getElementById('meta-type') || {};
             const metaSelect = document.getElementById('meta-select') || {};
@@ -2049,8 +2050,8 @@ textpattern.Route.add('article, list', function () {
                     option.dataset.selected = option.selected;
                     option.classList.remove('hidden');
                 } else {
-                    option.classList.add('hidden');
-                    option.disabled = true;
+                    option.classList.toggle('hidden', isNum);
+                    option.disabled = isNum;
 //                    option.selected = false;
                 }
             });

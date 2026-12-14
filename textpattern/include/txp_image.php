@@ -293,14 +293,14 @@ function image_list($message = '')
     } elseif (has_privs('image.edit.own')) {
         $types = \Txp::get('\Textpattern\Meta\ContentType')->getItem('label', function($v) { return $v['tableId'] == 2; }, 'id');
         $imagetypes = get_safe_image_types();
-        $categories = ($types ? selectInput('type', $types, '', false, '', 'image_type') : '');//event_category_popup('image', '', 'image_category');
+        $categories = ($types ? selectInput('type', $types, '', array('' => gTxt('none')), '', 'image_type') : '');//event_category_popup('image', '', 'image_category');
         $createBlock[] =
             n . tag(
                 n . upload_form(
                     'upload_image', 'upload_image', 'image_insert[]', 'image', '', $file_max_upload_size, '', 'async', '',
                     array('postinput' => ($categories
                         ? n . tag(
-                            n . tag(gTxt('entity'), 'label', array('for' => 'image_type')) . $categories . n,
+                            n . tag(gTxt('custom'), 'label', array('for' => 'image_type')) . $categories . n,
                             'span',
                             array('class' => 'inline-file-uploader-actions')
                         )
@@ -551,6 +551,11 @@ function image_multiedit_form($page, $sort, $dir, $crit, $search_method)
     $authors = $all_image_authors ? selectInput('author', $all_image_authors, '', true) : '';
     $thumbTypes = thumb_type_select('thumbtype', get_pref(''));
 
+    $options = array('add' => gTxt('add'), 'remove' => gTxt('remove'), 0 => array()) + selectCustom(2);
+    $custom = 
+        ($options ? selectInput('entity', $options, '', false, '', 'entity-select') : '') .
+        selectInput('meta', safe_column(array('id', 'name'), 'txp_meta', '1 ORDER BY name'), array(), false, '', 'meta-select');
+
     $methods = array(
         'changecategory' => array(
             'label' => gTxt('changecategory'),
@@ -563,6 +568,10 @@ function image_multiedit_form($page, $sort, $dir, $crit, $search_method)
         'changethumb' => array(
             'label' => gTxt('changethumb'),
             'html'  => $thumbTypes,
+        ),
+        'changemeta'      => array(
+            'label' => gTxt('custom'),
+            'html' => $custom,
         ),
         'delete' => gTxt('delete'),
     );
@@ -632,8 +641,10 @@ function image_multi_edit()
                 $key = 'thumbnail';
             }
             break;
+        case 'changemeta':
+            update_metas($selected, 2);
+            break;
         default:
-            $key = '';
             $val = '';
             break;
     }
