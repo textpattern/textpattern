@@ -407,7 +407,7 @@ class Parser
      *
      * @var string
      */
-    protected $ver = '4.1.14';
+    protected $ver = '4.1.15';
 
     /**
      * Regular expression snippets.
@@ -3878,7 +3878,7 @@ class Parser
 
                         if ($previous !== null && $previous !== '') {
                             if (!preg_match(
-                                "/(?P<before>[\s>.,\"'?!;:‹›«»„“”‚‘’{\[\(])$/{$this->regex_snippets['mod']}",
+                                "/(?P<before>[\s>.,\"'?!;:‹›«»„“”‚‘’{\[\(])$/D{$this->regex_snippets['mod']}",
                                 $previous,
                                 $m
                             )) {
