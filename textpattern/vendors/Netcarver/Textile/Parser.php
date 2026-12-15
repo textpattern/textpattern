@@ -325,20 +325,29 @@ namespace Netcarver\Textile;
  * This is the library's main class, hosting the parsing functionality and
  * exposing a simple public interface for you to use.
  *
- * The most basic use case would involve initialising a instance of the class
- * and calling the Parser::parse() method:
+ * The most basic use case would involve initializing an instance of the class
+ * and calling the {@see Parser::parse()} method:
  *
  * bc. $parser = new \Netcarver\Textile\Parser();
  * echo $parser->parse('h1. Hello World!');
  *
- * The above generates:
+ * The above generates the following HTML from the given Textile markup:
  *
  * bc. <h1>Hello World!</h1>
  *
- * The functionality of the parser can be customized with the setters:
+ * The functionality of the parser can be customized with the available
+ * setter methods. For example, the following would turn on
+ * restricted parser mode using {@see Parser::setRestricted()} method:
  *
  * bc. $parser = new \Netcarver\Textile\Parser();
- * $parser->setImages(false)->parse('!no-image.jpg!');
+ * echo $parser
+ *     ->setRestricted(true)
+ *     ->parse('!image.jpg!');
+ *
+ * In restricted mode, the parser to be used to parse potentially unsafe
+ * user-given Textile input. When restricted mode is enabled, the parser
+ * escapes any raw HTML input, ignores unsafe attributes and accepts only
+ * safe whitelisted URL schemes in links.
  *
  * The Parser class can also be extended to create pre-configured classes:
  *
@@ -350,32 +359,46 @@ namespace Netcarver\Textile;
  * {
  *     protected function configure()
  *     {
- *         $this->setImages(false)->setRestricted(true)->setLite(true);
+ *         $this
+ *             ->setImages(false)
+ *             ->setRestricted(true)
+ *             ->setLite(true);
  *     }
  * }
  *
  * p. Keep in mind that the classes' protected methods and properties should be
  * considered part of the private API and depending on them should be avoided.
- * Instead try to only use the public methods marked as being part of the
+ * Instead, try to only use the public methods marked as being part of the
  * public API.
  *
  * @see Parser::__construct()
  * @see Parser::parse()
  */
-
 class Parser
 {
     /**
      * HTML5 document type.
      *
+     * If used as the target document type, generates HTML5 compatible syntax
+     * from the given Textile markup.
+     *
      * @since 3.8.0
+     * @see Parser::__construct()
+     * @see Parser::setDocumentType()
+     * @api
      */
     const DOCTYPE_HTML5 = 'html5';
 
     /**
      * XHTML document type.
      *
+     * If used as the target document type, generates XHTML compatible syntax
+     * from the given Textile markup.
+     *
      * @since 3.8.0
+     * @see Parser::__construct()
+     * @see Parser::setDocumentType()
+     * @api
      */
     const DOCTYPE_XHTML = 'xhtml';
 
@@ -384,7 +407,7 @@ class Parser
      *
      * @var string
      */
-    protected $ver = '4.1.13';
+    protected $ver = '4.1.14';
 
     /**
      * Regular expression snippets.
@@ -616,7 +639,7 @@ class Parser
     /**
      * An array of built patterns.
      *
-     * @var   array<string, string>|null
+     * @var array<string, string>|null
      * @since 3.7.0
      */
     protected $patterns = null;
@@ -645,7 +668,7 @@ class Parser
     protected $isAlignClassesEnabled = null;
 
     /**
-     * Pattern for punctation.
+     * Pattern for punctuation.
      *
      * @var string
      */
@@ -990,11 +1013,36 @@ class Parser
     protected $refIndex = 1;
 
     /**
-     * Stores references values.
+     * URL token reference index.
      *
-     * @var array<int|string, string>
+     * @var int
+     * @since 4.1.14
      */
-    protected $refCache = array();
+    protected $urlIndex = 1;
+
+    /**
+     * Stores URL references.
+     *
+     * @var array<string, array<string, string>>
+     * @since 4.1.14
+     */
+    protected $urlCache = array();
+
+    /**
+     * Tag token reference index.
+     *
+     * @var int
+     * @since 4.1.14
+     */
+    protected $tagIndex = 1;
+
+    /**
+     * Stores tag references.
+     *
+     * @var array<string, string>
+     * @since 4.1.14
+     */
+    protected $tagCache = array();
 
     /**
      * Matched open and closed quotes.
@@ -1048,13 +1096,18 @@ class Parser
     /**
      * Constructor.
      *
-     * The constructor allows setting options that affect the class instance as
-     * a whole, such as the output doctype. To instruct the parser to return
-     * HTML5 markup instead of XHTML, set $doctype argument to 'html5'.
+     * The constructor's arguments allows configuring the target output
+     * document type. To instruct the parser to return HTML5 markup
+     * instead of the default XHTML, set the $doctype argument to
+     * {@see Parser::DOCTYPE_HTML5}:
      *
      * bc. use Netcarver\Textile\Parser;
      * $parser = new Parser(Parser::DOCTYPE_HTML5);
      * echo $parser->parse('HTML(HyperText Markup Language)");
+     *
+     * As an alternative to the constructor, {@see Parser::setDocumentType()} method
+     * can be used. It also allows changing the document type after
+     * initialization.
      *
      * @param string $doctype The output document type, either 'xhtml' or 'html5'
      * @throws \InvalidArgumentException
@@ -1120,6 +1173,7 @@ class Parser
             $this->ds = DIRECTORY_SEPARATOR;
         }
 
+        // @codeCoverageIgnoreStart
         if (php_sapi_name() === 'cli') {
             if (($cwd = getcwd()) !== false) {
                 $this->setDocumentRootDirectory($cwd);
@@ -1129,6 +1183,7 @@ class Parser
         } elseif (!empty($_SERVER['PATH_TRANSLATED'])) {
             $this->setDocumentRootDirectory($_SERVER['PATH_TRANSLATED']);
         }
+        // @codeCoverageIgnoreEnd
 
         $this->configure();
     }
@@ -1146,7 +1201,10 @@ class Parser
      * {
      *     protected function configure()
      *     {
-     *         $this->setImages(false)->setRestricted(true)->setLite(true);
+     *         $this
+     *             ->setImages(false)
+     *             ->setRestricted(true)
+     *             ->setLite(true);
      *     }
      * }
      *
@@ -1160,6 +1218,10 @@ class Parser
 
     /**
      * Sets the output document type.
+     *
+     * To instruct the parser to return HTML5 markup
+     * instead of the default XHTML, set the document type
+     * to 'html5':
      *
      * bc. use Netcarver\Textile\Parser;
      * $parser = new Parser();
@@ -1195,9 +1257,11 @@ class Parser
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser->getDocumentType();
      *
-     * @return string The document type
+     * @return string The document type, such as 'html5' or 'xhtml'
      * @since 3.6.0
      * @see Parser::setDocumentType()
+     * @see Parser::DOCTYPE_HTML5
+     * @see Parser::DOCTYPE_XHTML
      * @api
      */
     public function getDocumentType()
@@ -1209,20 +1273,46 @@ class Parser
      * Sets the document root directory path.
      *
      * This method sets the path that is used to resolve relative file paths
-     * within local filesystem. This is used to fetch image dimensions, for
-     * instance.
-     *
-     * bc. $parser = new \Netcarver\Textile\Parser();
-     * $parser->setDocumentRootDirectory('/path/to/document/root/dir');
+     * within the local filesystem. This is used for resolving pixel dimensions
+     * of images linked with non-absolute URLs. When a Textile document contains
+     * a relative image URL, the image is searched from within the
+     * root directory, reading the dimension data from the file using GD.
      *
      * If not set, document root defaults to the current working directory if
-     * PHP-Textile is used via CLI. On server environment, DOCUMENT_ROOT or
-     * PATH_TRANSLATED server variable is used based on which ever is available.
+     * PHP-Textile is used via command-line. On server environments, DOCUMENT_ROOT or
+     * PATH_TRANSLATED server variables are used based on whichever is available.
+     *
+     * The following would configure /path/to/document/root/dir as root
+     * directory path, from where all relative linked image paths are
+     * looked up from:
+     *
+     * bc. $parser = new \Netcarver\Textile\Parser();
+     * echo $parser
+     *     ->setDocumentRootDirectory('/path/to/document/root/dir')
+     *     ->parse('!images/example.jpg!');
+     *
+     * In the above example Textile markup, the images/example.jpg file would be
+     * looked up from within the /path/to/document/root/dir directory. If found,
+     * the image width and height dimensions would be added to the image tag,
+     * as long as image dimensions are enabled and GD library is able to
+     * read the image.
+     *
+     * Image dimensions can be disabled with {@see Parser::setDimensionlessImages()}
+     * method, after which image dimension related file readings are not performed:
+     *
+     * bc. $parser = new \Netcarver\Textile\Parser();
+     * echo $parser
+     *     ->setDimensionlessImages(false)
+     *     ->parse('!images/example.jpg!');
+     *
+     * In the above, the images/example.jpg file would not trigger file system reads
+     * and the resulting image tag will not contain width and height attributes.
      *
      * @param string $path The root path
      * @return Parser This instance
      * @since 3.6.0
      * @see Parser::getDocumentRootDirectory()
+     * @see Parser::setDimensionlessImages()
      * @api
      */
     public function setDocumentRootDirectory($path)
@@ -1250,7 +1340,7 @@ class Parser
     /**
      * Enables lite mode.
      *
-     * If enabled, allowed tags are limited. Parser will prevent the use extra
+     * If enabled, allowed tags are limited. Parser will prevent the use of extra
      * Textile formatting, accepting only paragraphs and blockquotes as valid
      * block tags.
      *
@@ -1265,7 +1355,7 @@ class Parser
      *
      * This doesn't prevent unsafe input values. If you wish to parse untrusted
      * user-given Textile input, also enable the restricted parser mode with
-     * Parser::setRestricted().
+     * {@see Parser::setRestricted()}.
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser
@@ -1296,7 +1386,7 @@ class Parser
      *
      * @return bool TRUE if enabled, FALSE otherwise
      * @since 3.6.0
-     * @see  Parser::setLite()
+     * @see Parser::setLite()
      * @api
      */
     public function isLiteModeEnabled()
@@ -1308,16 +1398,21 @@ class Parser
      * Disables and enables images.
      *
      * If disabled, image tags are not generated. This option is ideal for
-     * minimalist output such as text-only comments.
+     * minimalist output such as text-only comments. By default, images
+     * are enabled. Passing false to the method will disable images:
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser
-     *     ->setImages(true)
+     *     ->setImages(false)
      *     ->parse('!image.png!');
      *
-     * Generates:
+     * The above would generate the following HTML, ignoring Textile image syntax:
      *
      * bc. <p>!image.png!</p>
+     *
+     * If images were enabled, the above would instead generate:
+     *
+     * bc. <p><img alt="" src="image.png" /></p>
      *
      * @param bool $enabled TRUE to enable, FALSE to disable
      * @return Parser This instance
@@ -1458,26 +1553,40 @@ class Parser
     }
 
     /**
-     * Enables and disables raw blocks.
+     * Enables raw blocks.
      *
-     * When raw blocks are enabled, any paragraph blocks wrapped in a tag
-     * not matching Parser::$blockContent or Parser::$phrasingContent will not
-     * be parsed, and instead is left as is.
+     * When raw blocks are enabled, paragraph blocks wrapped in custom HTML-like
+     * tags will not be parsed and are instead left as they are. This
+     * feature is ignored in restricted parser mode.
+     *
+     * Paragraph blocks are considered as raw blocks, and they are skipped
+     * by the Textile parser, if the paragraph is wrapped in HTML-like tags,
+     * but the wrapping tag does not match a recognized block or a phrasing tag.
+     *
+     * This feature allows mixing custom HTML-like components within the Textile input,
+     * without the Textile parser touching paragraphs containing the components.
+     * Generally, using this feature is not really recommended, and mixing different
+     * content-types and code to Textile documents is not advised.
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser
      *     ->setRawBlocks(true)
-     *     ->parse('<div>A *raw* block.</div>');
+     *     ->parse("*Example:*\n\n<custom-tag>\nA *raw* block.\n</custom-tag>");
      *
      * The above generates:
      *
-     * bc. <div>A *raw* block.</div>
+     * bc.. <p><strong>Example:</strong></p>
+     *
+     * <custom-tag>
+     * A *raw* block.
+     * </custom-tag>
      *
      * @param bool $enabled TRUE to enable, FALSE to disable
      * @return Parser This instance
      * @since 3.7.0
      * @see Parser::isRawBlocksEnabled()
      * @see Parser::isRawBlock()
+     * @see Parser::setRestricted()
      * @api
      */
     public function setRawBlocks($enabled)
@@ -1608,8 +1717,10 @@ class Parser
      *
      * If enabled, line-breaks are replaced by target document's break tag. If
      * disabled, input document's line-breaks are ignored. This setting can be
-     * used if the the input document's lines are pre-wrapped. For instance,
-     * in case the input is from CLI content, or source code documentation.
+     * used if the input document's lines are pre-wrapped. For instance,
+     * in case the input is from CLI content, or source code documentation
+     * that is pre-wrapped and the wrapping should be ignored in the resulting
+     * output.
      *
      * bc. $parser = new \Netcarving\Textile\Parser();
      * echo $parser
@@ -1653,24 +1764,28 @@ class Parser
     /**
      * Sets a substitution symbol.
      *
-     * This method lets you to redefine a substitution symbol. The following
-     * sets the 'half' glyph:
+     * This method lets you redefine substitution symbols. The following
+     * sets the 'half' glyph to &#8260; symbol:
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser
      *     ->setSymbol('half', '1&#8260;2')
      *     ->parse('Hello [1/2] World!');
      *
-     * Generates:
+     * Generating:
      *
-     * bc. <p>Hello 1&#⁄2 World!</p>
+     * bc. <p>Hello 1&#8260;2 World!</p>
      *
-     * Symbol can be set to FALSE to disable it:
+     * Symbol can also be set FALSE to disable it:
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * $parser->setSymbol('dimension', false);
      *
-     * See Parser::getSymbol() to find out all available symbols.
+     * The above would disable dimension substitution symbol, which
+     * normally replaces the x letter in 1920x1080, and similar
+     * dimension-by-dimension, instances with &#215; HTML entity.
+     *
+     * See {@see Parser::getSymbol()} to find out all available symbols.
      *
      * @param string  $name  Name of the symbol to assign a new value to
      * @param string|bool $value New value for the symbol, or FALSE to disable
@@ -1698,7 +1813,8 @@ class Parser
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser->getSymbol('dimension');
      *
-     * To get all available symbol definitions:
+     * The above would return the symbol for 'dimension'. To get all available
+     * symbol definitions call the method without any arguments:
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * print_r($parser->getSymbol());
@@ -1726,11 +1842,23 @@ class Parser
      * Sets base relative image prefix.
      *
      * The given string is used to prefix relative image paths, usually an
-     * absolute HTTP address pointing a the site's image, or upload, directory.
-     * PHP-Textile to convert relative paths to absolute, or prefixed paths.
+     * absolute HTTP address pointing to the site's images or upload directory,
+     * or CDN.
+     *
+     * When the base relative image prefix is set, all relative images linked in Textile
+     * documents are prefixed, effectively converting them to absolute URLs. This
+     * allows users to use relative image paths in the documents, but the generated
+     * output will contain absolute image URLs.
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
-     * $parser->setImagePrefix('https://static.example.com/images/');
+     * $parser
+     *     ->setImagePrefix('https://static.example.com/')
+     *     ->parse('!images/image.jpg!');
+     *
+     * The above would prefix the linked images/image.jpg image with
+     * the given prefix, generating in the following output:
+     *
+     * bc. <p><img alt="" src="https://static.example.com/images/image.jpg" /></p>
      *
      * @param string $prefix The prefix
      * @return Parser This instance
@@ -1763,11 +1891,23 @@ class Parser
     /**
      * Sets base relative link prefix.
      *
-     * The given string is used to prefix relative link paths. This allows
-     * PHP-Textile convert relative paths to absolute, or prefixed, links.
+     * The given string is used to prefix relative link paths. A link
+     * is considered relative if it only contains a path instead of
+     * full address, and the path does not start with a slash.
+     *
+     * When the base relative link prefix is set, all relative link
+     * paths used in Textile documents are prefixed with the given link prefix,
+     * effectively converting relative paths to absolute links.
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
-     * $parser->setLinkPrefix('https://example.com/');
+     * $parser
+     *     ->setLinkPrefix('https://example.com/')
+     *     ->parse('"Hello":page');
+     *
+     * The above would prefix the page link image with the given prefix,
+     * generating in the following output:
+     *
+     * bc. <p><a href="https://example.com/page">Hello</a></p>
      *
      * @param string $prefix The prefix
      * @return Parser This instance
@@ -1800,20 +1940,24 @@ class Parser
     /**
      * Sets base relative image and link directory path.
      *
-     * This is used when Textile is supplied with a relative image or link path.
-     * Allows client systems to have PHP-Textile convert relative paths to
-     * absolute or prefixed paths. This method is used to set that base path,
-     * usually an absolute HTTP address pointing to a directory. Note that
-     * despite its name it applies to both links and images.
+     * This method has been deprecated in favor of {@see Parser::setImagePrefix()}
+     * and {@see Parser::setLinkPrefix()}, which allow setting different
+     * prefixes for links and images.
+     *
+     * The given prefix is used when Textile is supplied with a relative image or
+     * link path, converting relative paths to absolute or prefixed paths.
+     * This method is used to set that base path, usually an absolute HTTP
+     * address pointing to a directory. Note that despite its name it applies to
+     * both links and images.
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * $parser->setRelativeImagePrefix('https://example.com/');
      *
-     * @param  string $prefix The string to prefix all relative image paths with
+     * @param string $prefix The string to prefix all relative image paths with
      * @return Parser This instance
      * @deprecated in 3.7.0
-     * @see Parser::setImagePrefix
-     * @see Parser::setLinkPrefix
+     * @see Parser::setImagePrefix()
+     * @see Parser::setLinkPrefix()
      * @api
      */
     public function setRelativeImagePrefix($prefix = '')
@@ -1832,18 +1976,28 @@ class Parser
      * Enables dimensionless images.
      *
      * If enabled, image width and height attributes will not be included in
-     * rendered image tags. Normally, PHP-Textile will add width and height
+     * rendered image tags. By default, PHP-Textile will add width and height
      * to images linked with a local relative path, as long as the image file
-     * can be accessed.
+     * can be accessed on the local filesystem and GD is able to read the image
+     * file's dimensions. This method allows to disable that, also disabling
+     * local filesystem reads relating to image dimensions lookups.
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser
      *     ->setDimensionlessImages(true)
      *     ->parse('!image.jpg!');
      *
+     * The above would generate the image element without height and width
+     * attributes, even if the image.jpg file could be found from the server's
+     * filesystem within the configured root directory:
+     *
+     * bc. <p><img alt="" src="image.jpg" /></p>
+     *
      * @param bool $dimensionless TRUE to disable image dimensions, FALSE to enable
      * @return Parser This instance
      * @see Parser::getDimensionlessImages()
+     * @see Parser::setDocumentRootDirectory()
+     * @since 3.5.1
      * @api
      */
     public function setDimensionlessImages($dimensionless = true)
@@ -1862,6 +2016,7 @@ class Parser
      *
      * @return bool TRUE if images will not get dimensions, FALSE otherwise
      * @see Parser::setDimensionlessImages()
+     * @since 3.5.1
      * @api
      */
     public function getDimensionlessImages()
@@ -1884,10 +2039,21 @@ class Parser
     }
 
     /**
-     * Encodes the given text.
+     * HTML encodes ampersands in the given text.
+     *
+     * The method HTML encodes any ampersands (&) that are not
+     * already encoded or path of HTML entities.
+     *
+     * Normally, there should not be any reason to use
+     * this method. This simply exists for backwards
+     * compatibility.
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
-     * $parser->textileEncode('Some content to encode.');
+     * echo $parser->textileEncode('There & here.');
+     *
+     * The above would return:
+     *
+     * bc. There &amp; here.
      *
      * @param string $text The text to be encoded
      * @return string The encoded text
@@ -1907,25 +2073,25 @@ class Parser
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser->parse('h1. Hello World!');
      *
-     * The above parses trusted input in full-feature mode, generating:
+     * The above parses trusted input in full-feature mode, generating
+     * the following HTML:
      *
      * bc. <h1>Hello World!</h1>
      *
-     * Additionally the parser can be run in safe, restricted mode using the
-     * Parser::setRestricted() method.
+     * The parser can be also be run in restricted mode, allowing the parsing
+     * of untrusted user-input. The {@see Parser::setRestricted()} method can
+     * be used to enable restricted mode before parsing the Textile input:
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser
      *     ->setRestricted(true)
      *     ->parse('h1. Hello World!');
      *
-     * This enables restricted mode and allows safe parsing of untrusted input.
-     * PHP-Textile will disable unsafe attributes, links and escapes any raw
-     * HTML input. This option should be enabled when parsing untrusted user
-     * input.
-     *
+     * The above would parse the given input in restricted mode. PHP-Textile
+     * will disable unsafe attributes, links and escapes any raw HTML input.
+     * This option should be enabled when parsing untrusted user input.
      * If restricted mode is disabled, the parser allows users to mix raw HTML
-     * and Textile.
+     * and Textile markup.
      *
      * @param string $text The Textile input to parse
      * @return string Parsed Textile input
@@ -1994,7 +2160,7 @@ class Parser
     /**
      * Parses the given Textile input in un-restricted mode.
      *
-     * This method is deprecated, use Parser::parse() method instead.
+     * This method is deprecated, use {@see Parser::parse()} method instead.
      * This method is equivalent of:
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
@@ -2017,6 +2183,9 @@ class Parser
      * @param string $rel Relationship attribute applied to generated links
      * @return string Parsed $text
      * @see Parser::parse()
+     * @see Parser::setLite()
+     * @see Parser::setImages()
+     * @see Parser::setLinkRelationShip()
      * @deprecated in 3.6.0
      * @api
      */
@@ -2048,11 +2217,9 @@ class Parser
     /**
      * Parses the given Textile input in restricted mode.
      *
-     * This method is deprecated, use Parser::parse() method with
-     * Parser::setRestricted() and Parser::setLite() enabled, and
-     * Parser::setImages() disabled.
-     *
-     * This method's defaults are identical to:
+     * This method is deprecated, use {@see Parser::parse()} method with
+     * {@see Parser::setRestricted()} and {@see Parser::setLite()} enabled, and
+     * {@see Parser::setImages()} disabled. This method's defaults are identical to:
      *
      * bc. $parser = new \Netcarver\Textile\Parser();
      * echo $parser
@@ -2099,8 +2266,8 @@ class Parser
      *
      * This method performs common parse actions.
      *
-     * @param  string $text The input to parse
-     * @param  bool   $lite Enables lite mode
+     * @param string $text The input to parse
+     * @param bool $lite Enables lite mode
      * @return string Parsed input
      * @deprecated in 3.6.0
      */
@@ -2114,8 +2281,8 @@ class Parser
      * Output line break according to document type.
      *
      * @return string The break tag
-     * @since  4.0.0
-     * @see    Parser::getDocumentType()
+     * @since 4.0.0
+     * @see Parser::getDocumentType()
      */
     protected function getLineBreak()
     {
@@ -2289,7 +2456,7 @@ class Parser
      * Gets the maximum allowed link index.
      *
      * @return int Maximum link index
-     * @since  3.5.5
+     * @since 3.5.5
      */
     protected function getMaxLinkIndex()
     {
@@ -2322,7 +2489,10 @@ class Parser
         $this->fn = array();
         $this->span_depth = 0;
         $this->refIndex = 1;
-        $this->refCache = array();
+        $this->urlIndex = 1;
+        $this->urlCache = array();
+        $this->tagIndex = 1;
+        $this->tagCache = array();
         $this->note_index = 1;
 
         if ($lite !== null) {
@@ -2375,14 +2545,14 @@ class Parser
      *
      * This method checks for presence of URL encoding in the value.
      * If the number encoded characters exceeds the threshold,
-     * the input is discarded. Otherwise the encoded
+     * the input is discarded. Otherwise, the encoded
      * instances are decoded.
      *
      * This method also strips any ", ' and = characters
      * from the given value. This method does not guarantee
      * valid HTML or full sanitization.
      *
-     * @param  string $in The input string
+     * @param string $in The input string
      * @return string Cleaned string
      */
     protected function cleanAttribs($in)
@@ -2411,10 +2581,10 @@ class Parser
     }
 
     /**
-     * Constructs a HTML tag from an object.
+     * Constructs an HTML tag from an object.
      *
      * This is a helper method that creates a new
-     * instance of \Netcarver\Textile\Tag.
+     * instance of {@see \Netcarver\Textile\Tag}.
      *
      * @param string $name The HTML element name
      * @param array<string, int|string> $atts HTML attributes applied to the tag
@@ -2429,12 +2599,12 @@ class Parser
     /**
      * Parses Textile attributes.
      *
-     * @param  string $in         The Textile attribute string to be parsed
-     * @param  string $element    Focus the routine to interpret the attributes as applying to a specific HTML tag
-     * @param  bool   $include_id If FALSE, IDs are not included in the attribute list
-     * @param  string $autoclass  An additional classes applied to the output
+     * @param string $in The Textile attribute string to be parsed
+     * @param string $element Focus the routine to interpret the attributes as applying to a specific HTML tag
+     * @param bool $include_id If FALSE, IDs are not included in the attribute list
+     * @param string $autoclass An additional classes applied to the output
      * @return string HTML attribute list
-     * @see    Parser::parseAttribsToArray()
+     * @see Parser::parseAttribsToArray()
      */
     protected function parseAttribs($in, $element = '', $include_id = true, $autoclass = '')
     {
@@ -2648,8 +2818,8 @@ class Parser
     /**
      * Checks whether the text block should be wrapped in a paragraph.
      *
-     * @param  string $text The input string
-     * @return bool   TRUE if the text can be wrapped, FALSE otherwise
+     * @param string $text The input string
+     * @return bool TRUE if the text can be wrapped, FALSE otherwise
      */
     protected function hasRawText($text)
     {
@@ -2675,7 +2845,7 @@ class Parser
     /**
      * Parses textile table structures into HTML.
      *
-     * @param  string $text The textile input
+     * @param string $text The textile input
      * @return string The parsed text
      */
     protected function tables($text)
@@ -2692,7 +2862,7 @@ class Parser
     /**
      * Constructs an HTML table from a textile table structure.
      *
-     * This method is used by Parser::tables() to process
+     * This method is used by {@see Parser::tables()} to process
      * found table structures.
      *
      * @param array<int|string, string> $matches
@@ -2860,7 +3030,7 @@ class Parser
     /**
      * Parses RedCloth-style definition lists into HTML.
      *
-     * @param  string $text The textile input
+     * @param string $text The textile input
      * @return string The parsed text
      */
     protected function redclothLists($text)
@@ -2873,9 +3043,9 @@ class Parser
     }
 
     /**
-     * Constructs a HTML definition list from a RedCloth-style definition structure.
+     * Constructs an HTML definition list from a RedCloth-style definition structure.
      *
-     * This method is used by Parser::redclothLists() to process
+     * This method is used by {@see Parser::redclothLists()} to process
      * found definition list structures.
      *
      * @param array<string|int, string> $m
@@ -2957,7 +3127,7 @@ class Parser
      * Searches for ordered, un-ordered and definition lists in the
      * textile input and generates HTML lists for them.
      *
-     * @param  string $text The input
+     * @param string $text The input
      * @return string The parsed text
      */
     protected function textileLists($text)
@@ -2970,9 +3140,9 @@ class Parser
     }
 
     /**
-     * Constructs a HTML list from a Textile list structure.
+     * Constructs an HTML list from a Textile list structure.
      *
-     * This method is used by Parser::textileLists() to process
+     * This method is used by {@see Parser::textileLists()} to process
      * found list structures.
      *
      * @param array<string|int, string> $m
@@ -2989,9 +3159,11 @@ class Parser
         $lists = array();
         $litem = '';
 
+        // @codeCoverageIgnoreStart
         if ($lines === false) {
             return '';
         }
+        // @codeCoverageIgnoreEnd
 
         foreach ($lines as $line) {
             $match = preg_match(
@@ -3111,7 +3283,7 @@ class Parser
     /**
      * Determines the list type from the Textile input symbol.
      *
-     * @param  string $in Textile input containing the possible list marker
+     * @param string $in Textile input containing the possible list marker
      * @return string Either 'd', 'o', 'u'
      */
     protected function liType($in)
@@ -3127,38 +3299,78 @@ class Parser
     /**
      * Adds br tags within the specified container tag.
      *
-     * @param  string $tag The tag
-     * @param  string $in  The input
+     * @param string $tag The tag
+     * @param string $in The input
+     * @param bool $extended Whether extended less restricted mode is used
      * @return string
      */
-    protected function doTagBr($tag, $in)
+    protected function doTagBr($tag, $in, $extended = false)
     {
-        return (string)preg_replace_callback(
-            '@<(?P<tag>'.preg_quote($tag).')'.
-            '(?P<atts>\s+[^>]*?|)>'.
-            '(?P<content>(?:(?!</\1>|<\1(?:\s+[^>]*?|)>).)*?)'.
-            '(?P<closetag></\1>)@s',
-            array($this, 'fBr'),
-            $in
-        );
+        $offset = 0;
+        $maximumOffset = strlen($in) - 1;
+
+        if ($maximumOffset >= 7) {
+            while (true) {
+                if ($offset >= $maximumOffset) {
+                    break;
+                }
+
+                $open = strpos($in, '<' . $tag, $offset);
+
+                if ($open === false) {
+                    break;
+                }
+
+                $start = strpos($in, '>', $open);
+
+                // No open tag, terminating.
+                if ($start === false) {
+                    break;
+                }
+
+                $end = strpos($in, '</' . $tag . '>', $start);
+
+                // No closing tag, terminating.
+                if ($end === false) {
+                    break;
+                }
+
+                $closing = strpos($in, '>', $end);
+                $content = substr($in, $start + 1, $end - $start - 1);
+                $before = substr($in, 0, $start + 1);
+                $after = substr($in, $end);
+                $endTagLength = $closing - $end;
+
+                if ($extended) {
+                    $content = $this->fPBr($content);
+                } else {
+                    $content = $this->fBr($content);
+                }
+
+                $offset = $start + strlen($content) + $endTagLength;
+                $in = $before . $content . $after;
+                $maximumOffset = max(0, strlen($in) - 1);
+            }
+        }
+
+        return $in;
     }
 
     /**
      * Adds br tags to paragraphs and headings.
      *
-     * @param  string $in The input
+     * @param string $in The input
      * @return string
      */
     protected function doPBr($in)
     {
-        return (string)preg_replace_callback(
-            '@<(?P<tag>p|h[1-6])'.
-            '(?P<atts>\s+[^>]*?|)>'.
-            '(?P<content>(?:(?!</\1>|<\1(?:\s+[^>]*?|)>).)*?)'.
-            '(?P<closetag></\1>)@s',
-            array($this, 'fPBr'),
-            $in
-        );
+        $tags = array('p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6');
+
+        foreach ($tags as $tag) {
+            $in = $this->doTagBr($tag, $in, true);
+        }
+
+        return $in;
     }
 
     /**
@@ -3168,46 +3380,44 @@ class Parser
      * start with a smiley or perhaps something like '#8 bolt...'
      * or '*** stars...'.
      *
-     * @param array<string|int, string> $m The input
+     * @param string $in The input
      * @return string
      */
-    protected function fPBr($m)
+    protected function fPBr($in)
     {
         if ($this->isLineWrapEnabled()) {
             // Replaces <br/>\n instances that are not followed by white-space,
             // or at end, with single LF.
-            $m['content'] = preg_replace(
+            $in = preg_replace(
                 "~<br[ ]*/?>{$this->regex_snippets['space']}*\n(?![{$this->regex_snippets['space']}|])~i",
                 "\n",
-                (string) $m['content']
+                (string) $in
             );
         }
 
         // Replaces those LFs that aren't followed by white-space, or at end, with <br /> or a space.
-        $m['content'] = preg_replace(
+        $in = preg_replace(
             "/\n(?![\s|])/",
             $this->isLineWrapEnabled() ? $this->getLineBreak() : ' ',
-            (string) $m['content']
+            (string) $in
         );
 
-        return '<'.$m['tag'].$m['atts'].'>'.$m['content'].$m['closetag'];
+        return (string) $in;
     }
 
     /**
      * Formats line breaks.
      *
-     * @param array<string|int, string> $m The input
+     * @param string $in The input
      * @return string
      */
-    protected function fBr($m)
+    protected function fBr($in)
     {
-        $content = preg_replace(
+        return (string) preg_replace(
             "@(.+)(?<!<br>|<br />|</li>|</dd>|</dt>)\n(?![\s|])@",
             $this->isLineWrapEnabled() ? '$1'.$this->getLineBreak() : '$1 ',
-            $m['content']
+            $in
         );
-
-        return '<'.$m['tag'].$m['atts'].'>'.$content.$m['closetag'];
     }
 
     /**
@@ -3216,7 +3426,7 @@ class Parser
      * Blocks are separated by double line-break boundaries, and processed
      * the blocks one by one.
      *
-     * @param  string $text Textile source text
+     * @param string $text Textile source text
      * @return string Input text with blocks processed
      */
     protected function blocks($text)
@@ -3227,9 +3437,11 @@ class Parser
 
         $textblocks = preg_split('/(\n{2,})/', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
 
+        // @codeCoverageIgnoreStart
         if ($textblocks === false) {
             return '';
         }
+        // @codeCoverageIgnoreEnd
 
         $eatWhitespace = false;
         $whitespace = '';
@@ -3448,9 +3660,9 @@ class Parser
      *
      * Raw blocks will be shelved and left as is.
      *
-     * @param  string $text Block to check
-     * @return bool   TRUE if the block is raw, FALSE otherwise
-     * @since  3.7.0
+     * @param string $text Block to check
+     * @return bool TRUE if the block is raw, FALSE otherwise
+     * @since 3.7.0
      */
     protected function isRawBlock($text)
     {
@@ -3472,9 +3684,9 @@ class Parser
     /**
      * Formats a footnote.
      *
-     * @param  string $marker The marker
-     * @param  string $atts   Attributes
-     * @param  bool   $anchor TRUE, if its a reference link
+     * @param string $marker The marker
+     * @param string $atts Attributes
+     * @param bool $anchor TRUE, if its a reference link
      * @return string Processed footnote
      */
     protected function formatFootnote($marker, $atts = '', $anchor = true)
@@ -3507,7 +3719,7 @@ class Parser
      * This method finds HTML comments in the given input
      * and replaces them with reference tokens.
      *
-     * @param  string $text Textile input
+     * @param string $text Textile input
      * @return string $text Processed input
      */
     protected function getHTMLComments($text)
@@ -3599,32 +3811,211 @@ class Parser
      */
     protected function spans($text)
     {
-        $span_tags = array_keys($this->span_tags);
-        $pnct = ".,\"'?!;:‹›«»„“”‚‘’";
         $this->span_depth++;
 
         if ($this->span_depth <= $this->max_span_depth) {
-            foreach ($span_tags as $tag) {
-                $tag = preg_quote($tag);
-                $text = (string)preg_replace_callback(
-                    "/
-                    (?P<before>^|(?<=[\s>$pnct\(])|[{[])
-                    (?P<tag>$tag)(?!$tag|{$this->regex_snippets['space']})
-                    (?P<atts>{$this->cls})
-                    (?!$tag)
-                    (?::(?P<cite>\S+[^$tag]{$this->regex_snippets['space']}))?
-                    (?P<content>
-                    (?:(?!$tag{$this->regex_snippets['space']}|{$this->regex_snippets['space']}$tag|{$tag}[}\]]).)+
-                    )
-                    (?P<end>[$pnct]*)
-                    $tag
-                    (?P<after>$|[\[\]}<]|(?=[$pnct]{1,2}[^0-9]|\s|\)))
-                    /x".$this->regex_snippets['mod'],
-                    array($this, "fSpan"),
-                    $text
+            $spanTags = array_keys($this->span_tags);
+            $m = array();
+            $brackets = array(
+                '}' => '{',
+                ']' => '[',
+                ')' => '(',
+            );
+
+            foreach ($spanTags as $tag) {
+                $regex = preg_quote($tag);
+
+                $components = preg_split(
+                    "/({$regex})/",
+                    $text,
+                    -1,
+                    PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY
                 );
+
+                // @codeCoverageIgnoreStart
+                if (!$components) {
+                    continue;
+                }
+                // @codeCoverageIgnoreEnd
+
+                $count = count($components);
+                $maxIndex = $count - 1;
+                $openIndex = null;
+                $closeIndex = null;
+                $before = '';
+                $after = '';
+
+                foreach ($components as $index => $component) {
+                    // This component is not a span tag, skip it.
+                    if ($component !== $tag) {
+                        continue;
+                    }
+
+                    // Get previous component.
+                    if ($index >= 1) {
+                        $previous = $components[$index - 1];
+                    } else {
+                        $previous = null;
+                    }
+
+                    // Get next component.
+                    if ($index < $maxIndex) {
+                        $next = $components[$index + 1];
+                    } else {
+                        $next = null;
+                    }
+
+                    // There is no content between the two matching tags, reset and use the current one as new opening.
+                    if ($openIndex !== null
+                        && $openIndex === $index - 1
+                    ) {
+                        $openIndex = null;
+                    }
+
+                    // Check whether this component could be an opening tag.
+                    if ($openIndex === null) {
+                        $before = '';
+
+                        if ($previous !== null && $previous !== '') {
+                            if (!preg_match(
+                                "/(?P<before>[\s>.,\"'?!;:‹›«»„“”‚‘’{\[\(])$/{$this->regex_snippets['mod']}",
+                                $previous,
+                                $m
+                            )) {
+                                continue;
+                            }
+
+                            $before = $m['before'];
+                        }
+
+                        $openIndex = $index;
+                        continue;
+                    }
+
+                    // Check if the span could be the closing span based on the surrounding content.
+                    if ($closeIndex === null) {
+                        $after = '';
+
+                        if ($next !== null && $next !== '') {
+                            if (!preg_match(
+                                "/^(?P<after>[\s<.,\"'?!;:‹›«»„“”‚‘’}\[\]\)])/{$this->regex_snippets['mod']}",
+                                $next,
+                                $m
+                            )) {
+                                continue;
+                            }
+
+                            $after = $m['after'];
+                        }
+
+                        $closeIndex = $index;
+                    }
+
+                    // We have a span with opening and closing, render the tag and replace the content in the
+                    // components.
+                    if ($closeIndex !== null) {
+                        // Build content from the encapsulated components.
+                        $content = join('', array_slice(
+                            $components,
+                            $openIndex + 1,
+                            $closeIndex - $openIndex - 1
+                        ));
+
+                        // Check whether the content is accepted.
+                        if (preg_match('/\n|^\s|\s$/', $content)) {
+                            $openIndex = null;
+                            $closeIndex = null;
+                            continue;
+                        }
+
+                        $attributes = '';
+                        $cite = '';
+                        $end = '';
+                        $lastCharacter = null;
+                        $openingBracket = null;
+                        $contentLength = strlen($content);
+
+                        if ($contentLength >= 1) {
+                            $lastCharacter = $content[strlen($content) - 1];
+                        }
+
+                        if (isset($brackets[$lastCharacter])) {
+                            $openingBracket = strrpos($content, $brackets[$lastCharacter]);
+                        }
+
+                        if ($openingBracket === 0) {
+                            $attributeSection = '';
+                        } elseif ($openingBracket) {
+                            $attributeSection = substr($content, 0, $openingBracket);
+                        } else {
+                            $attributeSection = $content;
+                        }
+
+                        // Parse attributes from the content.
+                        if ($attributeSection
+                            && preg_match(
+                                "/^
+                                (?P<atts>{$this->cls})
+                                (?::(?P<cite>\S+[^$tag]{$this->regex_snippets['space']}))?
+                                /x" . $this->regex_snippets['mod'],
+                                $attributeSection,
+                                $m
+                            )
+                        ) {
+                            $matchLength = strlen($m[0]);
+
+                            // Remove matched attributes from the content.
+                            if ($matchLength < strlen($content)) {
+                                $attributes = $m['atts'];
+                                $content = substr($content, $matchLength);
+                            }
+
+                            if (isset($m['cite'])) {
+                                $cite = $m['cite'];
+                            }
+                        }
+
+                        // Merge content into one component, content is parsed recursively.
+                        for ($i = $openIndex; $i <= $closeIndex; $i++) {
+                            $components[$i] = '';
+                        }
+
+                        // Remove before sequence from the previous component. It is now part of the span.
+                        if ($before !== '') {
+                            $components[$openIndex - 1] = substr(
+                                $components[$openIndex - 1],
+                                0,
+                                strlen($components[$index - 1]) - strlen($before)
+                            );
+                        }
+
+                        // Remove after sequence from the next component. It is now part of the span.
+                        if ($after !== '') {
+                            $components[$index + 1] = substr(
+                                $components[$index + 1],
+                                strlen($after)
+                            );
+                        }
+
+                        $components[$index] = $this->fSpan(array(
+                            'before' => $before,
+                            'tag' => $tag,
+                            'atts' => $attributes,
+                            'cite' => $cite,
+                            'content' => $content,
+                            'end' => $end,
+                            'after' => $after,
+                        ));
+
+                        $openIndex = null;
+                        $closeIndex = null;
+                    }
+                }
+
+                $text = join('', $components);
             }
         }
+
         $this->span_depth--;
         return $text;
     }
@@ -3666,15 +4057,15 @@ class Parser
      */
     protected function storeTags($opentag, $closetag = '')
     {
-        $tags = array();
+        $tags = array(
+            'open' => $this->uid.$this->tagIndex.':ospan ',
+            'close' => ' '.$this->uid.$this->tagIndex.':cspan',
+        );
 
-        $this->refCache[$this->refIndex] = $opentag;
-        $tags['open'] = $this->uid.$this->refIndex.':ospan ';
-        $this->refIndex++;
+        $this->tagIndex++;
 
-        $this->refCache[$this->refIndex] = $closetag;
-        $tags['close'] = ' '.$this->uid.$this->refIndex.':cspan';
-        $this->refIndex++;
+        $this->tagCache[$tags['open']] = $opentag;
+        $this->tagCache[$tags['close']] = $closetag;
 
         return $tags;
     }
@@ -3691,37 +4082,17 @@ class Parser
      */
     protected function retrieveTags($text)
     {
-        $text = (string)preg_replace_callback(
-            '/'.$this->uid.'(?P<token>[0-9]+):ospan /',
-            array($this, 'fRetrieveTags'),
-            $text
-        );
-
-        $text = (string)preg_replace_callback(
-            '/ '.$this->uid.'(?P<token>[0-9]+):cspan/',
-            array($this, 'fRetrieveTags'),
-            $text
-        );
+        if ($this->tagCache) {
+            return strtr($text, $this->tagCache);
+        }
 
         return $text;
     }
 
     /**
-     * Retrieves a tag from the tag cache.
-     *
-     * @param array<string|int, string> $m Options
-     * @return string
-     * @see Parser::retrieveTags()
-     */
-    protected function fRetrieveTags($m)
-    {
-        return $this->refCache[$m['token']];
-    }
-
-    /**
      * Parses note lists in the given input.
      *
-     * This method should be ran after other blocks
+     * This method should be run after other blocks
      * have been processed, but before reference tokens
      * have been replaced with their replacements.
      *
@@ -3849,12 +4220,14 @@ class Parser
             foreach ($items as $id) {
                 $out[] = '<sup><a href="#noteref'.$id.'">'. (($decode) ? $this->decodeHigh($i_) : $i_) .'</a></sup>';
                 if ($allow_inc) {
+                    // @codeCoverageIgnoreStart
                     if (function_exists('str_increment')) {
                         // @phpstan-ignore-next-line
                         $i_ = str_increment($i_);
                     } else {
                         $i_++;
                     }
+                    // @codeCoverageIgnoreEnd
                 }
             }
 
@@ -3901,7 +4274,7 @@ class Parser
      * This method replaces note reference tags with
      * links.
      *
-     * @param  string $text Textile input
+     * @param string $text Textile input
      * @return string
      */
     protected function noteRefs($text)
@@ -3994,7 +4367,7 @@ class Parser
      * Checks whether a component part can be added to a URI.
      *
      * @param array<int, string> $mask An array of allowed component parts
-     * @param string $name  The component to add
+     * @param string $name The component to add
      * @param array<string, string> $parts An array of existing components to modify
      * @return bool TRUE if the component can be added
      */
@@ -4060,7 +4433,7 @@ class Parser
      * Formats and encodes them, and stores the created link
      * elements in cache.
      *
-     * @param  string $text Textile input
+     * @param string $text Textile input
      * @return string The input document with link pulled out and replaced with tokens
      */
     protected function links($text)
@@ -4070,11 +4443,11 @@ class Parser
     }
 
     /**
-     * Finds and marks the start of well formed links in the input text.
+     * Finds and marks the start of well-formed links in the input text.
      *
-     * @param  string $text String to search for link starting positions
+     * @param string $text String to search for link starting positions
      * @return string Text with links marked
-     * @see    Parser::links()
+     * @see Parser::links()
      */
     protected function markStartOfLinks($text)
     {
@@ -4085,9 +4458,11 @@ class Parser
         $mod = $this->regex_snippets['mod'];
         $slices = preg_split('/":(?='.$this->regex_snippets['char'].')/'.$mod, $text);
 
+        // @codeCoverageIgnoreStart
         if ($slices === false) {
             return '';
         }
+        // @codeCoverageIgnoreEnd
 
         if (count($slices) > 1) {
             // There are never any start of links in the last slice, so pop it
@@ -4189,9 +4564,9 @@ class Parser
     /**
      * Replaces links with tokens and stores them on the shelf.
      *
-     * @param  string $text The input
+     * @param string $text The input
      * @return string Processed input
-     * @see    Parser::links()
+     * @see Parser::links()
      */
     protected function replaceLinks($text)
     {
@@ -4211,9 +4586,11 @@ class Parser
                 $text
             );
 
+            // @codeCoverageIgnoreStart
             if ($prev === $text) {
                 break;
             }
+            // @codeCoverageIgnoreEnd
 
             $prev = $text;
         }
@@ -4471,7 +4848,7 @@ class Parser
      *
      * This operation happens before the actual link parsing takes place.
      *
-     * @param  string $text Textile input
+     * @param string $text Textile input
      * @return string The Textile document with any URI aliases removed
      */
     protected function getRefs($text)
@@ -4516,10 +4893,10 @@ class Parser
      * Stores away a URL fragments that have been parsed
      * and requires no more processing.
      *
-     * @param  string $text  The URL
-     * @param  string $type  The type
+     * @param string $text The URL
+     * @param string $type The type
      * @return string The fragment's unique reference ID
-     * @see    Parser::retrieveURLs()
+     * @see Parser::retrieveURLs()
      */
     protected function shelveURL($text, $type = null)
     {
@@ -4531,8 +4908,12 @@ class Parser
             $type = 'url';
         }
 
-        $this->refCache[$this->refIndex] = $text;
-        return $this->uid.($this->refIndex++).':'.$type;
+        $referenceId = $this->uid.($this->urlIndex++).':'.$type;
+        $this->urlCache[$referenceId] = array(
+            'url' => $text,
+            'type' => $type,
+        );
+        return $referenceId;
     }
 
     /**
@@ -4541,38 +4922,29 @@ class Parser
      * This method puts all shelved URLs back to the final,
      * parsed input.
      *
-     * @param  string $text The input
+     * @param string $text The input
      * @return string Processed text
-     * @see    Parser::shelveURL()
+     * @see Parser::shelveURL()
      */
     protected function retrieveURLs($text)
     {
-        return (string)preg_replace_callback(
-            '/'.$this->uid.'(?P<token>[0-9]+):(?P<type>url|image)/',
-            array($this, 'retrieveURL'),
-            $text
-        );
-    }
+        $replacements = array();
 
-    /**
-     * Retrieves an URL from the shelve.
-     *
-     * @param array<string|int, string> $m Options
-     * @return string The URL
-     */
-    protected function retrieveURL($m)
-    {
-        if (!isset($this->refCache[$m['token']])) {
-            return '';
+        foreach ($this->urlCache as $referenceId => $item) {
+            $url = $item['url'];
+
+            if (isset($this->urlrefs[$url])) {
+                $url = $this->urlrefs[$url];
+            }
+
+            $replacements[$referenceId] = $this->rEncodeHTML($this->relURL($url, $item['type']));
         }
 
-        $url = $this->refCache[$m['token']];
-
-        if (isset($this->urlrefs[$url])) {
-            $url = $this->urlrefs[$url];
+        if ($replacements) {
+            return strtr($text, $replacements);
         }
 
-        return $this->rEncodeHTML($this->relURL($url, $m['type']));
+        return $text;
     }
 
     /**
@@ -4580,11 +4952,11 @@ class Parser
      *
      * Checks are done according the used preferences to
      * determinate whether the URL should be accepted and
-     * essentially whether its safe.
+     * essentially whether it's safe.
      *
-     * @param  string $url The URL to check
-     * @return bool   TRUE if valid, FALSE otherwise
-     * @since  3.6.0
+     * @param string $url The URL to check
+     * @return bool TRUE if valid, FALSE otherwise
+     * @since 3.6.0
      */
     protected function isValidUrl($url)
     {
@@ -4611,8 +4983,8 @@ class Parser
      * or the URL starts with one of $this->url_schemes. Otherwise
      * the URL is prefixed.
      *
-     * @param  string $url  The URL
-     * @param  string $type The type
+     * @param string $url The URL
+     * @param string $type The type
      * @return string Absolute URL
      */
     protected function relURL($url, $type = null)
@@ -4649,11 +5021,11 @@ class Parser
      * Checks if an URL is relative.
      *
      * The given URL is considered relative if it
-     * start anything other than with '//' or a
+     * starts with anything other than '//' or a
      * valid scheme.
      *
-     * @param  string $url The URL
-     * @return bool   TRUE if relative, FALSE otherwise
+     * @param string $url The URL
+     * @return bool TRUE if relative, FALSE otherwise
      */
     protected function isRelURL($url)
     {
@@ -4678,7 +5050,7 @@ class Parser
      * generated img tag internally and replacing the Textile image with a
      * token to the cached tag.
      *
-     * @param  string $text Textile input
+     * @param string $text Textile input
      * @return string The input document with images pulled out and replaced with tokens
      */
     protected function images($text)
@@ -4705,10 +5077,10 @@ class Parser
     /**
      * Checks that the given path is under the document root.
      *
-     * @param  string $path Path to check
-     * @return bool   TRUE if path is within the image document root
-     * @see    Parser::images()
-     * @since  3.6.0
+     * @param string $path Path to check
+     * @return bool TRUE if path is within the image document root
+     * @see Parser::images()
+     * @since 3.6.0
      */
     protected function isInDocumentRootDirectory($path)
     {
@@ -4801,7 +5173,7 @@ class Parser
     /**
      * Parses code blocks in the given input.
      *
-     * @param  string $text The input
+     * @param string $text The input
      * @return string Processed text
      */
     protected function code($text)
@@ -4844,9 +5216,9 @@ class Parser
      * Stores away a fragment of the source text that have been parsed
      * and requires no more processing.
      *
-     * @param  string $val The content
+     * @param string $val The content
      * @return string The fragment's unique reference ID
-     * @see    Parser::retrieve()
+     * @see Parser::retrieve()
      */
     protected function shelve($val)
     {
@@ -4861,17 +5233,17 @@ class Parser
      * This method puts all shelved content back to the final,
      * parsed input.
      *
-     * @param  string $text The input
+     * @param string $text The input
      * @return string Processed text
-     * @see    Parser::shelve()
+     * @see Parser::shelve()
      */
     protected function retrieve($text)
     {
         if ($this->shelf) {
             do {
                 $old = $text;
-                $text = str_replace(array_keys($this->shelf), $this->shelf, $text);
-            } while ($text != $old);
+                $text = strtr($text, $this->shelf);
+            } while ($text !== $old);
         }
 
         return $text;
@@ -4880,7 +5252,7 @@ class Parser
     /**
      * Removes BOM and unifies line ending in the given input.
      *
-     * @param  string $text Input Textile
+     * @param string $text Input Textile
      * @return string Cleaned version of the input
      */
     protected function cleanWhiteSpace($text)
@@ -4899,9 +5271,9 @@ class Parser
     /**
      * Removes any unique tokens from the input.
      *
-     * @param  string $text The input to clean
+     * @param string $text The input to clean
      * @return string Cleaned input
-     * @since  3.5.5
+     * @since 3.5.5
      */
     protected function cleanUniqueTokens($text)
     {
@@ -4911,10 +5283,10 @@ class Parser
     /**
      * Uses the specified callback method to format the content between end and start nodes.
      *
-     * @param  string $text   The input to format
-     * @param  string $start  The start node to look for
-     * @param  string $end    The end node to look for
-     * @param  string $method The callback method
+     * @param string $text The input to format
+     * @param string $start The start node to look for
+     * @param string $end The end node to look for
+     * @param string $method The callback method
      * @return string Processed input
      */
     protected function doSpecial($text, $start, $end, $method)
@@ -4951,7 +5323,7 @@ class Parser
     /**
      * Parses notextile tags in the given input.
      *
-     * @param  string $text The input
+     * @param string $text The input
      * @return string Processed input
      */
     protected function noTextile($text)
@@ -4982,9 +5354,9 @@ class Parser
      *
      * This method replaces [n] instances with links.
      *
-     * @param  string $text The input
+     * @param string $text The input
      * @return string $text Processed input
-     * @see    Parser::footnoteID()
+     * @see Parser::footnoteID()
      */
     protected function footnoteRefs($text)
     {
@@ -5021,10 +5393,10 @@ class Parser
     /**
      * Parses and shelves quoted quotes in the given input.
      *
-     * @param  string $text The text to search for quoted quotes
-     * @param  string $find Pattern to search
+     * @param string $text The text to search for quoted quotes
+     * @param string $find Pattern to search
      * @return string
-     * @since  3.5.4
+     * @since 3.5.4
      */
     protected function glyphQuotedQuote($text, $find = '"?|"[^"]+"')
     {
@@ -5079,7 +5451,7 @@ class Parser
      * across HTML-like tags in order to avoid attempting glyph
      * replacements within tags.
      *
-     * @param  string $text Input Textile
+     * @param string $text Input Textile
      * @return string
      */
     protected function glyphs($text)
@@ -5089,9 +5461,11 @@ class Parser
         }
 
         // Fix: hackish -- adds a space if final char of text is a double quote.
+        // @codeCoverageIgnoreStart
         if (($text = preg_replace('/"\z/', "\" ", $text)) === null) {
             return '';
         }
+        // @codeCoverageIgnoreEnd
 
         $text = preg_split(
             "@(<[\w/!?].*>)@Us".$this->regex_snippets['mod'],
@@ -5100,9 +5474,11 @@ class Parser
             PREG_SPLIT_DELIM_CAPTURE
         );
 
+        // @codeCoverageIgnoreStart
         if ($text === false) {
             return '';
         }
+        // @codeCoverageIgnoreEnd
 
         $i = 0;
         $glyph_out = array();
@@ -5179,15 +5555,71 @@ class Parser
     protected function caps($line)
     {
         if ($this->symbols['caps'] !== false) {
-            $line = (string) preg_replace_callback(
-                '/('.$this->regex_snippets['space'].'|^|[>(;-])'.
-                '(['.$this->regex_snippets['abr'].']{3,})'.
-                '(['.$this->regex_snippets['nab'].']*)(?='.
-                $this->regex_snippets['space'].'|[[:punct:]]|<|$)'.
-                '/'.$this->regex_snippets['mod'],
-                array($this, 'fCaps'),
-                $line
+            $components = preg_split(
+                '/(['.$this->regex_snippets['abr'].']{3,})/'.$this->regex_snippets['mod'],
+                $line,
+                -1,
+                PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY
             );
+
+            if (!$components) {
+                return $line;
+            }
+
+            $count = count($components);
+            $maxIndex = $count - 1;
+            $isCaps = false;
+
+            foreach ($components as $index => &$component) {
+                $previousIsCap = $isCaps;
+
+                $isCaps = preg_match(
+                    '/^['.$this->regex_snippets['abr'].']{3,}$/'.$this->regex_snippets['mod'],
+                    $component
+                );
+
+                if ($isCaps) {
+                    if ($index > 0 && !$previousIsCap) {
+                        $previous = $components[$index - 1];
+
+                        if ($previous &&
+                            !preg_match(
+                                '/('.$this->regex_snippets['space'].'|[>(;-])$/'. $this->regex_snippets['mod'],
+                                $previous
+                            )
+                        ) {
+                            continue;
+                        }
+                    }
+
+                    if ($index < $maxIndex) {
+                        $next = $components[$index + 1];
+
+                        if ($next &&
+                            !preg_match(
+                                "/^(
+                                    [{$this->regex_snippets['nab']}]+{$this->regex_snippets['space']}
+                                    |{$this->regex_snippets['space']}
+                                    |[[:punct:]]
+                                    |<
+                                )/x". $this->regex_snippets['mod'],
+                                $next
+                            )
+                        ) {
+                            continue;
+                        }
+                    }
+
+                    $component = $this->fCaps(array(
+                        '',
+                        '',
+                        $component,
+                        '',
+                    ));
+                }
+            }
+
+            return join('', $components);
         }
 
         return $line;
@@ -5212,7 +5644,7 @@ class Parser
     /**
      * Translates alignment tag into corresponding CSS text-align property value.
      *
-     * @param  string $in The Textile alignment tag
+     * @param string $in The Textile alignment tag
      * @return string CSS text-align value
      */
     protected function hAlign($in)
@@ -5233,7 +5665,7 @@ class Parser
     /**
      * Translates vertical alignment tag into corresponding CSS vertical-align property value.
      *
-     * @param  string $in The Textile alignment tag
+     * @param string $in The Textile alignment tag
      * @return string CSS vertical-align value
      */
     protected function vAlign($in)
@@ -5252,8 +5684,8 @@ class Parser
      *
      * Conversion is done according to Textile's multi-byte conversion map.
      *
-     * @param  string $text    The input
-     * @param  string $charset The character set
+     * @param string $text The input
+     * @param string $charset The character set
      * @return string Processed input
      */
     protected function encodeHigh($text, $charset = 'UTF-8')
@@ -5268,8 +5700,8 @@ class Parser
     /**
      * Converts numeric HTML character references to character code.
      *
-     * @param  string $text    The input
-     * @param  string $charset The character set
+     * @param string $text The input
+     * @param string $charset The character set
      * @return string Processed input
      */
     protected function decodeHigh($text, $charset = 'UTF-8')
@@ -5290,10 +5722,10 @@ class Parser
      * htmlspecialchars(). In Textile this is used for sanitising
      * the input.
      *
-     * @param  string $str    The string to encode
-     * @param  bool   $quotes Encode quotes
+     * @param string $str The string to encode
+     * @param bool $quotes Encode quotes
      * @return string Encoded string
-     * @see    htmlspecialchars()
+     * @see htmlspecialchars()
      */
     protected function encodeHTML($str, $quotes = true)
     {
@@ -5337,10 +5769,10 @@ class Parser
      * mode into account. When in restricted mode, only escapes
      * quotes.
      *
-     * @param  string $str    The string to encode
-     * @param  bool   $quotes Encode quotes
+     * @param string $str The string to encode
+     * @param bool $quotes Encode quotes
      * @return string Encoded string
-     * @see    Parser::encodeHTML()
+     * @see Parser::encodeHTML()
      */
     protected function rEncodeHTML($str, $quotes = true)
     {
@@ -5356,7 +5788,7 @@ class Parser
      * Whether multiple mbstring extensions is loaded.
      *
      * @return bool
-     * @since  3.5.5
+     * @since 3.5.5
      */
     protected function isMultiByteStringSupported()
     {
@@ -5371,7 +5803,7 @@ class Parser
      * Whether PCRE supports UTF-8.
      *
      * @return bool
-     * @since  3.5.5
+     * @since 3.5.5
      */
     protected function isUnicodePcreSupported()
     {
