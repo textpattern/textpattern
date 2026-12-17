@@ -1235,7 +1235,7 @@ class Field
                     ));
                 break;
             default:
-                $widget = callback_event('meta_ui', 'render', 0, compact('num', 'id', 'name', 'type', 'labelRef', 'options', 'help', 'thisContent'));
+                $widget = callback_event('meta_ui', 'render', 0, compact('num', 'id', 'name', 'type', 'labelRef', 'options', 'help', 'thisContent'), $queryContext);
                 break;
         }
 

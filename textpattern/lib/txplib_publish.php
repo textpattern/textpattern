@@ -1423,6 +1423,7 @@ function parseList($rs, &$object, $populate = null, $atts = array())
 
         while ($count++ <= $last) {
             if ($a = nextRow($rs)) {
+                $object = array();// flush everything?
                 $res = $populate ? call_user_func($populate, $a) : $a;
 
                 if (is_array($res)) {

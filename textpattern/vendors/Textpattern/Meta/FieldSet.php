@@ -499,8 +499,13 @@ class FieldSet implements \IteratorAggregate
 
     public function render()
     {
-        $fields = safe_column(array('id', 'name'), 'txp_meta', "id IN (" . implode(',', array_keys($this->typeKeys)) . ") ORDER BY name");
         $selected = array_keys(array_intersect_key($this->typeKeys, $this->filterCollection));
+        $fields = array();
+
+        foreach (array_intersect_key(self::$collection, $this->typeKeys) as $key => $value) {
+            $fields[$key] = $value->get('name');
+        }
+//        $fields = safe_column(array('id', 'name'), 'txp_meta', "id IN (" . implode(',', array_keys($this->typeKeys)) . ") ORDER BY name");
 
         return inputLabel(
             'meta',

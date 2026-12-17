@@ -870,7 +870,7 @@ function image_edit($message = '', $id = '')
 //            $table_id = Txp::get('\Textpattern\Meta\ContentType')->getEntityTable($type);
             $ref = $id ? array($id, $table_id) : null;
             $cf->loadContent($ref, true)->loadTitles();
-            $cfBlock[] = $cf->render();
+            $cfBlock[] = $cf->render(false, array(), array('class' => 'txp-form-field'), $rs);
         }
         $created =
             inputLabel(
