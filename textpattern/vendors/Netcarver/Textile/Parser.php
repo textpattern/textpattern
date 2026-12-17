@@ -407,7 +407,7 @@ class Parser
      *
      * @var string
      */
-    protected $ver = '4.1.15';
+    protected $ver = '4.1.16';
 
     /**
      * Regular expression snippets.
@@ -2042,7 +2042,7 @@ class Parser
      * HTML encodes ampersands in the given text.
      *
      * The method HTML encodes any ampersands (&) that are not
-     * already encoded or path of HTML entities.
+     * already encoded or part of HTML entities.
      *
      * Normally, there should not be any reason to use
      * this method. This simply exists for backwards
@@ -4737,6 +4737,14 @@ class Parser
                 case '>':
                 case ';':
                     $urlLeft = implode('', $url_chars);
+
+                    // In restricted mode, raw HTML is encoded; keep the ampersand part of the URL
+                    // to match unresticted mode.
+                    if ($this->isRestrictedModeEnabled() && substr($urlLeft, -4) === '&amp') {
+                        $url_chars[] = $c;
+                        break;
+                    }
+
                     $popped = true;
 
                     if (preg_match('@(?P<tag>(?:<|&lt;)/?[^\s<>&/]+/?|&lt|&gt)$@', $urlLeft, $m)) {
