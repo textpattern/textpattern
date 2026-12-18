@@ -436,7 +436,7 @@ function entity_edit($message = '')
         extract($type);
     } else {
         $label = gps('title');
-        $name = str_replace('-', '_', strtolower(sanitizeForUrl($label)));
+        $name = strtolower(sanitizeForUrl($label));
         list($id, $table_id) = array(0, 1);
     }
 
@@ -468,7 +468,7 @@ function entity_edit($message = '')
             '<table><thead><tr><th>'.gTxt('common').'</th><th>'.gTxt('optional').'</th></tr></thead><tbody><tr><td>'.
             Txp::get('\Textpattern\UI\CheckboxSet', 'meta', $all_metas, $metas0)->setBreak() . '</td><td>'.
             Txp::get('\Textpattern\UI\CheckboxSet', 'meta1', $all_metas, $metas1)->setBreak() . '</td></tr></tbody></table>',
-            'meta', '', array('class' => 'txp-form-field edit-meta-fieldset')
+            '', '', array('class' => 'txp-form-field edit-meta-fieldset')
         ) : '') . /*($families ?
         inputLabel(
             'family',

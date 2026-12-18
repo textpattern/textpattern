@@ -4599,12 +4599,10 @@ function getCustomFields($type = 'article', $when = null, $by = 'id')
 {
     global $txpnow;
 
-    static $out = null, $tableColumns = null, $contentTypes = null, $columnIds = null;
+    static $out = null;
 
     if ($out === null) {
         $out = array();
-//        $tableColumns = \Txp::get('\Textpattern\Meta\ContentType')->getColumn();
-//        $contentTypes = \Txp::get('\Textpattern\Meta\ContentType')->getId();
     }
 
     if ($when === null) {
@@ -4643,7 +4641,6 @@ function getCustomFields($type = 'article', $when = null, $by = 'id')
             $out[$when][$type]['by_expires'][$thisId] = $def->get('expires');
             $out[$when][$type]['by_column'][$thisId] = isset($columnMap['column']) ? $columnMap['column'] : 0;
             $out[$when][$type]['by_table_id'][$thisId] = isset($columnMap['id']) ? $columnMap['id'] : 0;
-//            $out[$when][$type]['by_content_id'][$thisId] = isset($contentTypes[$type]) ? $contentTypes[$type] : 0;
         }
 
         ksort($out, SORT_NUMERIC);

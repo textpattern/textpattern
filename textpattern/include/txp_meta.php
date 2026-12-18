@@ -203,27 +203,19 @@ function meta_list($message = '')
 
     $types = \Txp::get('\Textpattern\Meta\ContentType')->getItem('label', array(), 'id');
 
-    $createBlock[] =/*
-        n.tag(
-            sLink('meta', 'meta_edit', gTxt('create'), 'txp-button'),
-            'div', array('class' => 'txp-control-panel')
-        );
-*/
+    $createBlock[] = n . tag(
         form(
-            graf(
-                tag(gTxt('create_meta'), 'label', array('for' => 'meta_new')) . br .
-                Txp::get('\Textpattern\UI\Input', 'title', 'text')->setAtts(array(
-                    'id'        => 'meta_new',
-                    'size'      => INPUT_REGULAR,
-//                    'maxlength' => $fieldSizes['title'],
-                ))->setBool('required')
-            ) .
-            graf(
-                fInput('submit', '', gTxt('create')) .
-                eInput('meta') .
-                sInput('meta_edit')
-            )
-        );
+            tag(gTxt('new_meta'), 'label', array('for' => 'meta_new')) .
+            Txp::get('\Textpattern\UI\Input', 'title', 'text')->setAtts(array(
+                'id'        => 'meta_new',
+                'size'      => INPUT_REGULAR,
+            ))->setBool('required') .
+            fInput('submit', '', gTxt('create')) .
+            eInput('meta') .
+            sInput('meta_edit')
+        ),
+        'div', array('class' => 'txp-control-panel')
+    );
     $createBlock = implode(n, $createBlock);
     $contentBlock = '';
 
@@ -264,7 +256,7 @@ function meta_list($message = '')
                     'method' => 'post',
                     'action' => 'index.php',
                 )).
-                n.tag_start('div', array('class' => 'txp-listtables')).
+                n.tag_start('div', array('class' => 'txp-listtables', 'tabindex' => '0', 'aria-label' => 'list')).
                 n.tag_start('table', array('class' => 'txp-list')).
                 n.tag_start('thead').
                 tr(
@@ -409,7 +401,7 @@ function meta_render_select_options($renderers, $optionableRenderers)
     return array_merge($optionless, array(array()), $optionable);
 }
 
-function meta_data_type_input($name, $value, $dataType, $id)
+function meta_data_type_input($name, $value, $dataType, $id = false)
 {
     $inputTypes = Txp::get('\Textpattern\Meta\DataType')->getInputTypes();
     $input = isset($inputTypes[$dataType]) ? $inputTypes[$dataType] : array('type' => 'text');
@@ -436,18 +428,14 @@ function meta_data_type_input($name, $value, $dataType, $id)
 
 function meta_option_input_row($valueId, $value, $label, $dataType)
 {
-    $valueId = (string)$valueId;
-    $valueInputId = 'option-value-'.$valueId;
-    $labelInputId = 'option-label-'.$valueId;
-
     return tag(
         tag(
-            meta_data_type_input('options[value]['.$valueId.']', $value, $dataType, $valueInputId),
+            meta_data_type_input('options[value][]', $value, $dataType),
             'td',
             array('class' => 'edit-meta-option-value')
         ).
         tag(
-            fInput('text', 'options[label]['.$valueId.']', txpspecialchars($label), '', '', '', INPUT_REGULAR, '', $labelInputId),
+            fInput('text', 'options[label][]', txpspecialchars($label), '', '', '', INPUT_REGULAR, ''),
             'td',
             array('class' => 'edit-meta-option-label')
         ).
@@ -457,7 +445,7 @@ function meta_option_input_row($valueId, $value, $label, $dataType)
             array('class' => 'edit-meta-option-actions')
         ),
         'tr',
-        array('class' => 'edit-meta-option', 'data-index' => $valueId)
+        array('class' => 'edit-meta-option')
     );
 }
 
@@ -486,7 +474,7 @@ function meta_edit($message = '')
     $is_edit = ($id && $step === 'meta_edit');
     $default = '';
     $label_ref = gps('title');
-    $name = str_replace('-', '_', strtolower(sanitizeForUrl($label_ref)));
+    $name = strtolower(sanitizeForUrl($label_ref));
     $help_ref = '';
     $inline_help_ref = '';
     $option_query = '';
@@ -544,13 +532,11 @@ function meta_edit($message = '')
 
     if (has_privs('meta')) {
         $optionRows = '';
-        $nextOptionIndex = 0;
-        $optionRowsData = $options ? $options : array(array('value_id' => 0, 'name' => '', 'label' => ''));
+        $optionRowsData = $options ?: array(array('value_id' => 0, 'name' => '', 'label' => ''));
 
         foreach ($optionRowsData as $opt) {
-            $valueId = isset($opt['value_id']) ? (int)$opt['value_id'] : $nextOptionIndex;
+            $valueId = isset($opt['value_id']) ? (int)$opt['value_id'] : 0;
             $optionRows .= meta_option_input_row($valueId, $opt['name'], $opt['label'], $data_type);
-            $nextOptionIndex = max($nextOptionIndex, $valueId + 1);
         }
 
         $optionsHeader = tag(
@@ -597,8 +583,7 @@ function meta_edit($message = '')
             'fieldset',
             array(
                 'id' => 'options',
-                'class' => 'txp-form-field edit-meta-options',
-                'data-next-index' => $nextOptionIndex,
+                'class' => 'edit-meta-options',
             )
         );
 
@@ -624,31 +609,6 @@ function meta_edit($message = '')
                 'family', '', array('class' => 'txp-form-field edit-meta-family')
             ).
             inputLabel(
-                'content_types',
-                selectInput('content_types', $all_content_types, $content_types, false, '', 'content_types'),
-                'content_type', '', array('class' => 'txp-form-field edit-meta-content-type')
-            ).
-            inputLabel(
-                'data_type',
-                selectInput('data_type', $all_data_types, $data_type, false, '', 'data_type'),
-                'data_type', '', array('class' => 'txp-form-field edit-meta-data-type')
-            ).
-            inputLabel(
-                'render',
-                selectInput('render', meta_render_select_options($render_types, $option_types), $render, false, '', 'render'),
-                'render', '', array('class' => 'txp-form-field edit-meta-render')
-            ).
-            inputLabel(
-                'textfilter',
-                pref_text('textfilter', $textfilter, 'textfilter'),
-                'textfilter', '', array('class' => 'txp-form-field edit-meta-textfilter')
-            ).
-            inputLabel(
-                'default',
-                meta_data_type_input('default', $default, $data_type, 'default'),
-                'default', '', array('class' => 'txp-form-field edit-meta-default')
-            ).
-            inputLabel(
                 'created',
                 fInput('datetime-local', 'created', txpspecialchars($created), '', '', '', INPUT_REGULAR, '', 'created'),
                 'created', '', array('class' => 'txp-form-field edit-meta-created')
@@ -668,6 +628,37 @@ function meta_edit($message = '')
                 'div', array('class' => 'txp-form-field-shim expire-now')
             ).
             inputLabel(
+                'content_types',
+                selectInput('content_types', $all_content_types, $content_types, false, '', 'content_types'),
+                'content_type', '', array('class' => 'txp-form-field edit-meta-content-type')
+            ).
+            inputLabel(
+                'data_type',
+                selectInput('data_type', $all_data_types, $data_type, false, '', 'data_type'),
+                'data_type', '', array('class' => 'txp-form-field edit-meta-data-type')
+            ).
+            inputLabel(
+                'render',
+                selectInput('render', meta_render_select_options($render_types, $option_types), $render, false, '', 'render'),
+                'render', '', array('class' => 'txp-form-field edit-meta-render')
+            ).
+            inputLabel(
+                'default',
+                meta_data_type_input('default', $default, $data_type, 'default'),
+                'default', '', array('class' => 'txp-form-field edit-meta-default')
+            ).
+            inputLabel(
+                'textfilter',
+                pref_text('textfilter', $textfilter, 'textfilter'),
+                'textfilter', '', array('class' => 'txp-form-field edit-meta-textfilter')
+            ).
+            inputLabel(
+                'delimiter',
+                fInput('text', 'delimiter', txpspecialchars($delimiter), '', '', '', INPUT_SMALL, '', 'delimiter'),
+                'delimiter', '', array('class' => 'txp-form-field edit-meta-delimiter')
+            ).
+            $optionsInput.
+            inputLabel(
                 'help',
                 text_area('help', 0, 0, $helpTxt, 'help'),
                 'help', '', array('class' => 'txp-form-field edit-meta-help')
@@ -677,13 +668,6 @@ function meta_edit($message = '')
                 text_area('inline_help', 0, 0, $inlineHelpTxt, 'inline_help'),
                 'inline_help', '', array('class' => 'txp-form-field edit-meta-inline-help')
             ).
-            inputLabel(
-                'delimiter',
-                fInput('text', 'delimiter', txpspecialchars($delimiter), '', '', '', INPUT_SMALL, '', 'delimiter'),
-                'delimiter', '', array('class' => 'txp-form-field edit-meta-delimiter')
-            ).
-            $optionsInput.
-
             pluggable_ui('meta_ui', 'extend_detail_form', '', $rs).
             graf(
                 sLink('meta', '', gTxt('cancel'), 'txp-button').

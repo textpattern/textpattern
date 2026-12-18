@@ -2601,10 +2601,9 @@ textpattern.Route.add('plugin', function () {
 textpattern.Route.add('meta.meta_edit', function ()
 {
     var knownRenderers = [];
-    var $optionSet = $('.edit-meta-options');
+    var $optionSet = $('#options');
     var $optionRows = $optionSet.find('.edit-meta-options-rows');
-    var $optionTemplate = $optionSet.find('.edit-meta-option-template').contents().find('.edit-meta-option').first().clone();
-    var nextOptionIndex = parseInt($optionSet.attr('data-next-index'), 10) || 0;
+    var $optionTemplate = $optionSet.find('.edit-meta-options-table').contents().find('tr.edit-meta-option').first().clone();
 
     $('#meta_details').on('input change', '#meta-default-input input, #meta-default-input textarea, [name^="options[value]"]', function ()
     {
@@ -2618,31 +2617,12 @@ textpattern.Route.add('meta.meta_edit', function ()
     $optionSet.on('click', '.edit-meta-option-add', function ()
     {
         var $row = $optionTemplate.clone();
-        var oldIndex = $row.attr('data-index');
-
-        $row.attr('data-index', nextOptionIndex);
-        $row.find('input, textarea').each(function ()
-        {
-            var $input = $(this);
-            var name = $input.attr('name');
-
-            if (name) {
-                $input.attr('name', name.replace(/\[(value|label)\]\[[^\]]+\]$/, '[$1][' + nextOptionIndex + ']'));
-            }
-
-            $input.attr('id', $input.attr('id').replace('-' + oldIndex, '-' + nextOptionIndex)).val('');
-        });
-        $row.find('label[for]').each(function ()
-        {
-            $(this).attr('for', $(this).attr('for').replace('-' + oldIndex, '-' + nextOptionIndex));
-        });
+        $row.find('input, textarea').val('');
         $row.find('[name^="options[value]"]').each(function ()
         {
             updateMetaValueInput(this, $('#data_type').val());
         });
         $optionRows.append($row);
-        nextOptionIndex++;
-        $optionSet.attr('data-next-index', nextOptionIndex);
     });
 
     $optionSet.on('click', '.edit-meta-option-remove', function ()
@@ -2766,7 +2746,7 @@ textpattern.Route.add('meta.meta_edit', function ()
         $queryToggle.prop('disabled', false);
         $querySet.toggle(useQuery).find(':input').prop('disabled', !useQuery);
         $optionTable.toggle(!useQuery);
-        $optionRows.find(':input, button').prop('disabled', useQuery);
+        $optionTable.find(':input, button').prop('disabled', useQuery);
     }
 
     $('#option_query_present').change(updateOptionQueryMode);

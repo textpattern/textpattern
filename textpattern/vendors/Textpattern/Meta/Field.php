@@ -1084,7 +1084,7 @@ class Field
 
     protected function sanitizeName($name)
     {
-        return str_replace('-', '_', strtolower(sanitizeForUrl($name)));
+        return strtolower(sanitizeForUrl($name));
     }
 
     /**
