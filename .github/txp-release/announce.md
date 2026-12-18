@@ -44,7 +44,7 @@ Post an announcement to Open Collective for our supporters.
 
 ### Mastodon & X
 
-Include a 'thank you' to our contributors, GitHub sponsors, platform and tooling sponsors (DigitalOcean, BrowserStack, and 1Password), forum support, cheerleaders.
+Include a 'thank you' to our contributors, GitHub sponsors, platform and tooling sponsors (InStatus, BrowserStack, and 1Password), forum support, cheerleaders.
 
 ### Hacker News
 
