@@ -407,7 +407,7 @@ class Parser
      *
      * @var string
      */
-    protected $ver = '4.1.16';
+    protected $ver = '4.1.17';
 
     /**
      * Regular expression snippets.
@@ -445,7 +445,7 @@ class Parser
      *
      * @var string
      */
-    protected $lnge = "(?:\[[^]\n]+\])";
+    protected $lnge = "(?:\[[^\[\]\n]+\])";
 
     /**
      * Pattern for style attribute.
@@ -787,6 +787,16 @@ class Parser
     );
 
     /**
+     * Stores span tag regular expression fragments.
+     *
+     * Key is the Textile tag, value is the regular expression.
+     *
+     * @var array<string, string>
+     * @since 4.1.17
+     */
+    protected $spanTagPatterns = array();
+
+    /**
      * Span wrappers.
      *
      * @var array<string, string>
@@ -1126,7 +1136,7 @@ class Parser
         $this->linkPrefix = $uid.'-';
         $this->a = "(?:$this->hlgn|$this->vlgn)*";
         $this->s = "(?:$this->cspn|$this->rspn)*";
-        $this->c = "(?:$this->clas|$this->styl|$this->lnge|$this->hlgn)*";
+        $this->c = "(?:$this->clas|$this->styl|$this->lnge|$this->hlgn){0,4}";
 
         $this->cls = '(?:'.
             "$this->clas(?:".
@@ -2537,6 +2547,12 @@ class Parser
             );
         }
 
+        if (!$this->spanTagPatterns) {
+            foreach (array_keys($this->span_tags) as $tag) {
+                $this->spanTagPatterns[$tag] = preg_quote($tag);
+            }
+        }
+
         $this->prepGlyphs();
     }
 
@@ -3814,7 +3830,6 @@ class Parser
         $this->span_depth++;
 
         if ($this->span_depth <= $this->max_span_depth) {
-            $spanTags = array_keys($this->span_tags);
             $m = array();
             $brackets = array(
                 '}' => '{',
@@ -3822,9 +3837,7 @@ class Parser
                 ')' => '(',
             );
 
-            foreach ($spanTags as $tag) {
-                $regex = preg_quote($tag);
-
+            foreach ($this->spanTagPatterns as $tag => $regex) {
                 $components = preg_split(
                     "/({$regex})/",
                     $text,
@@ -4280,7 +4293,7 @@ class Parser
     protected function noteRefs($text)
     {
         return (string)preg_replace_callback(
-            "/\[(?P<atts>{$this->c})\#(?P<label>[^\]!]+?)(?P<nolink>[!]?)\]/Ux",
+            "/\[(?P<atts>{$this->c})\#(?P<label>[^\[\]!]+?)(?P<nolink>!?)\]/Ux",
             array($this, "fParseNoteRefs"),
             $text
         );
@@ -4868,7 +4881,7 @@ class Parser
         }
 
         $pattern =
-            '/^\[(?P<alias>.+)\]'.
+            '/^\[(?P<alias>[^\[\]\n]+)\]'.
             '(?P<url>(?:'.join('|', $pattern).'|\/)\S+)'.
             '(?='.$this->regex_snippets['space'].'|$)/Um';
 
