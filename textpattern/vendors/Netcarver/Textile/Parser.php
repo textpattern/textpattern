@@ -407,7 +407,7 @@ class Parser
      *
      * @var string
      */
-    protected $ver = '4.1.17';
+    protected $ver = '4.1.18';
 
     /**
      * Regular expression snippets.
@@ -1134,8 +1134,8 @@ class Parser
         $uid = uniqid((string) rand());
         $this->uid = 'textileRef:'.$uid.':';
         $this->linkPrefix = $uid.'-';
-        $this->a = "(?:$this->hlgn|$this->vlgn)*";
-        $this->s = "(?:$this->cspn|$this->rspn)*";
+        $this->a = "(?:$this->hlgn|$this->vlgn){0,2}";
+        $this->s = "(?:$this->cspn|$this->rspn){0,2}";
         $this->c = "(?:$this->clas|$this->styl|$this->lnge|$this->hlgn){0,4}";
 
         $this->cls = '(?:'.
@@ -4751,8 +4751,8 @@ class Parser
                 case ';':
                     $urlLeft = implode('', $url_chars);
 
-                    // In restricted mode, raw HTML is encoded; keep the ampersand part of the URL
-                    // to match unresticted mode.
+                    // In restricted mode, raw HTML is encoded; keep the ampersand as part of the URL
+                    // to match unrestricted mode.
                     if ($this->isRestrictedModeEnabled() && substr($urlLeft, -4) === '&amp') {
                         $url_chars[] = $c;
                         break;
