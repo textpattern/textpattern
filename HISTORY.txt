@@ -4,7 +4,7 @@ Changes in Textpattern 4.9.4 (upcoming)
 
 * Security: Vendor libraries include security updates.
 * Changed: Usability improvements when no publishable sections exist.
-* Vendors: Textile 4.1.18 (thanks, gocom).
+* Vendors: Textile 4.1.19 (thanks, gocom).
 * Vendors: DOMPurify 3.5.1.
 
 Changes in Textpattern 4.9.3 (30 November 2026)

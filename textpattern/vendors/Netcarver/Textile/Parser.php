@@ -407,7 +407,7 @@ class Parser
      *
      * @var string
      */
-    protected $ver = '4.1.18';
+    protected $ver = '4.1.19';
 
     /**
      * Regular expression snippets.
@@ -3149,7 +3149,7 @@ class Parser
     protected function textileLists($text)
     {
         return (string)preg_replace_callback(
-            "/^((?:[*;:]+|[*;:#]*#(?:_|\d+)?)$this->cls[ .].*)$(?![^#*;:])/smU",
+            "/^((?:[*;:]{1,32}|[*;:#]{0,32}#(?:_|\d+)?)$this->cls[ .].*)$(?![^#*;:])/smU",
             array($this, "fTextileList"),
             $text
         );
@@ -3183,7 +3183,7 @@ class Parser
 
         foreach ($lines as $line) {
             $match = preg_match(
-                "/^(?P<tl>[#*;:]+)(?P<st>_|\d+)?(?P<atts>$this->cls)[ .](?P<content>.*)$/s",
+                "/^(?P<tl>[#*;:]{0,32})(?P<st>_|\d+)?(?P<atts>$this->cls)[ .](?P<content>.*)$/s",
                 $line,
                 $m
             );
