@@ -1,5 +1,3 @@
-/* eslint-env jquery */
-
 /*
  * Textpattern Content Management System
  * https://textpattern.com/
@@ -396,7 +394,7 @@ jQuery.fn.txpMultiEditForm = function (method, opt) {
                 }
 
                 $this.toggleClass(opt.filteredClass, !$(this).prop('checked'));
-            }).change();
+            });
         }
 
         if (method && methods[method]) {
@@ -868,14 +866,14 @@ textpattern.Relay.register('txpConsoleLog.ConsoleAPI', function (event, data) {
         },
         handle = function(html, xhr) {
             if (typeof html === 'string') {
-                const download = xhr ? xhr.getResponseHeader("Content-Disposition") : null;
+                const download = xhr ? xhr.getResponseHeader('Content-Disposition') : null;
 
                 if (download && download.match(/^\s*attachment\b/i)) {
                     // Create a new Blob object using the response data
                     var blob = new Blob([html]/*, {type: 'text/html'}*/);
                     //Create a DOMString representing the blob and point a link element towards it
                     let url = window.URL.createObjectURL(blob);
-                    let a = document.createElement("a");
+                    let a = document.createElement('a');
                     const filename = download.match(/\bfilename\*?\s*=\s*([^;]+)/);
                     a.href = url;
                     a.download = filename ? filename[1].trim().replaceAll(/["']/g, '') : 'download.txt';
@@ -2027,6 +2025,44 @@ textpattern.Route.add('login', function () {
     textpattern.passwordMask();
 });
 
+// List panel.
+textpattern.Route.add('article, image, list', function () {
+    document.addEventListener('change', function (e) {
+        if (e.target.id === 'entity-select') {
+            const select = e.target;
+            let isNum = !isNaN(select.value);
+            const fields = JSON.parse(select.options[select.selectedIndex].dataset.fields || "{}");
+            const typeInput = document.getElementById('meta-type') || {};
+            const metaSelect = document.getElementById('meta-select') || {};
+
+            if (typeInput) {
+                typeInput.value = select.options[select.selectedIndex].value;
+            }
+
+            Array.from(metaSelect.options).forEach(option => {
+                if (option.value in fields) {
+                    if (e.isTrusted) {
+                        option.selected = typeof option.dataset.selected === 'undefined' ?
+                            option.selected || !fields[option.value] :
+                            option.dataset.selected === 'true';
+                    }
+                    option.disabled = false;
+                    option.dataset.selected = option.selected;
+                    option.classList.remove('hidden');
+                } else {
+                    option.classList.toggle('hidden', isNum);
+                    option.disabled = isNum;
+//                    option.selected = false;
+                }
+            });
+            metaSelect.disabled = (select.value === '');
+            metaSelect.classList.toggle('hidden', select.value === '');
+            metaSelect.dispatchEvent(new Event("change"));
+        }
+    }, true);
+    document.getElementById('entity-select')?.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
 // Write panel.
 textpattern.Route.add('article', function () {
     // Assume users would not change the timestamp if they wanted to
@@ -2093,7 +2129,7 @@ textpattern.Route.add('article', function () {
     var $form = $('#article_form');
 
     $form.on('change', 'select[name=Status]', function () {
-        let submitButton = $form.find('input[type=submit]');
+        let submitButton = $form.find('#txp-article-actions input[type=submit]');
 
         if (!$form.hasClass('published')) {
             if ($(this).val() < 4) {
@@ -2158,7 +2194,7 @@ textpattern.Route.add('article', function () {
         buttons: [
             {
               text: textpattern.gTxt('update'),
-              icon: "ui-icon-refresh",
+              icon: 'ui-icon-refresh',
               click: function() {
                 $('#article_partial_article_preview').trigger('click');
               }
@@ -2232,7 +2268,7 @@ textpattern.Route.add('article', function () {
                 const message = textpattern.gTxt('found_unsafe', {
                     '{tags}': ntags, '{elements}': DOMPurify.removed.length
                 });
-                textpattern.Console.addMessage([message, 2], "preview");
+                textpattern.Console.addMessage([message, 2], 'preview');
             }
         }
 
@@ -2295,7 +2331,7 @@ textpattern.Route.add('article', function () {
 
         pane.classList.remove('disabled');
         $pane.dialog('open');
-        textpattern.Console.clear().announce("preview");
+        textpattern.Console.clear().announce('preview');
     });
 
     DOMPurify.addHook('uponSanitizeElement', function (currentNode, hookEvent, config) {
@@ -2383,6 +2419,22 @@ textpattern.Route.add('article, file, image', function () {
     $(document).on('submit', '#delete-file, #delete-image, #delete-article', function() {
         return verify(textpattern.gTxt('confirm_delete_popup'));
     });
+
+    document.addEventListener('change', function (e) {
+        if (e.target.id === 'meta-select') {
+            Array.from(e.target.options).forEach(option => {
+                if (e.isTrusted && !option.disabled) option.dataset.selected = option.selected;
+                let ct = document.getElementById('custom-container-'+option.value);
+                if (ct) {
+                    ct.querySelectorAll('input, select, textarea').forEach(child => {
+                        child.disabled = option.disabled || !option.selected;
+                    });
+                    ct.classList.toggle('hidden', option.disabled || !option.selected);
+                }
+            });
+        }
+    }, true);
+    document.getElementById('meta-select')?.dispatchEvent(new Event('change', { bubbles: true }));
 });
 
 textpattern.Route.add('file, image', function () {
@@ -2438,7 +2490,7 @@ textpattern.Route.add('file.file_edit', function () {
             oldext = oldarray.length <= 1 ? '' : oldarray.pop().toLowerCase(),
             newext = newarray.length <= 1 ? '' : newarray.pop().toLowerCase();
 
-            return newext == oldext || confirm(newname + ' => ' + oldname + "\n\n" + textpattern.gTxt('are_you_sure'));
+            return newext == oldext || confirm(newname + ' => ' + oldname + '\n\n' + textpattern.gTxt('are_you_sure'));
     }
 
     $(document).on('fileuploadsubmit', 'form.txp-upload-form.async', function (e, data) {
@@ -2546,8 +2598,179 @@ textpattern.Route.add('plugin', function () {
 
 // Metastore panel.
 
-textpattern.Route.add('meta', function ()
+textpattern.Route.add('meta.meta_edit', function ()
 {
+    var knownRenderers = [];
+    var $optionSet = $('.edit-meta-options');
+    var $optionRows = $optionSet.find('.edit-meta-options-rows');
+    var $optionTemplate = $optionSet.find('.edit-meta-option-template').contents().find('.edit-meta-option').first().clone();
+    var nextOptionIndex = parseInt($optionSet.attr('data-next-index'), 10) || 0;
+
+    $('#meta_details').on('input change', '#meta-default-input input, #meta-default-input textarea, [name^="options[value]"]', function ()
+    {
+        this._metaPreservedValue = this.value;
+
+        if (this.name === 'default' && (this.type !== 'radio' || this.checked)) {
+            document.getElementById('meta-default-input')._metaPreservedValue = this.value;
+        }
+    });
+
+    $optionSet.on('click', '.edit-meta-option-add', function ()
+    {
+        var $row = $optionTemplate.clone();
+        var oldIndex = $row.attr('data-index');
+
+        $row.attr('data-index', nextOptionIndex);
+        $row.find('input, textarea').each(function ()
+        {
+            var $input = $(this);
+            var name = $input.attr('name');
+
+            if (name) {
+                $input.attr('name', name.replace(/\[(value|label)\]\[[^\]]+\]$/, '[$1][' + nextOptionIndex + ']'));
+            }
+
+            $input.attr('id', $input.attr('id').replace('-' + oldIndex, '-' + nextOptionIndex)).val('');
+        });
+        $row.find('label[for]').each(function ()
+        {
+            $(this).attr('for', $(this).attr('for').replace('-' + oldIndex, '-' + nextOptionIndex));
+        });
+        $row.find('[name^="options[value]"]').each(function ()
+        {
+            updateMetaValueInput(this, $('#data_type').val());
+        });
+        $optionRows.append($row);
+        nextOptionIndex++;
+        $optionSet.attr('data-next-index', nextOptionIndex);
+    });
+
+    $optionSet.on('click', '.edit-meta-option-remove', function ()
+    {
+        $(this).closest('.edit-meta-option').remove();
+    });
+
+    $.each(renderersForDataType, function (dataType, renderers) {
+        $.each(renderers, function (index, renderer) {
+            if ($.inArray(renderer, knownRenderers) === -1) {
+                knownRenderers.push(renderer);
+            }
+        });
+    });
+
+    function updateRenderers(dataType)
+    {
+        var renderers = renderersForDataType[dataType];
+
+        if (!renderers) {
+            $('#render option').prop('disabled', false);
+            return;
+        }
+
+        var $render = $('#render');
+        var current = $render.val();
+        var currentIsKnown = $.inArray(current, knownRenderers) > -1;
+
+        $render.find('option').each(function () {
+            var renderer = $(this).val();
+            var compatible = $.inArray(renderer, renderers) > -1;
+
+            if ($.inArray(renderer, knownRenderers) === -1) {
+                compatible = true;
+            }
+
+            $(this).prop('disabled', !compatible);
+        });
+
+        if (currentIsKnown && $.inArray(current, renderers) === -1) {
+            $render.val(renderers[0]);
+        }
+    }
+
+    function updateMetaValueInput(input, dataType)
+    {
+        if (!input) {
+            return;
+        }
+
+        var settings = metaValueInputTypes[dataType] || {type: 'text'};
+        var isTextarea = settings.type === 'textarea';
+        var $input = $(input);
+        var currentValue = input._metaPreservedValue !== undefined ? input._metaPreservedValue : $input.val();
+        var currentType = $input.is('textarea') ? 'textarea' : $input.attr('type');
+
+        if (currentType === settings.type) {
+            if (!isTextarea) {
+                if (settings.step) {
+                    $input.attr('step', settings.step);
+                } else {
+                    $input.removeAttr('step');
+                }
+            }
+
+            return;
+        }
+
+        var replacement = document.createElement(isTextarea ? 'textarea' : 'input');
+
+        $.each(input.attributes, function ()
+        {
+            if ($.inArray(this.name, ['type', 'step', 'value']) > -1 ||
+                (!isTextarea && $.inArray(this.name, ['rows', 'cols']) > -1) ||
+                (isTextarea && this.name === 'size')) {
+                return;
+            }
+
+            replacement.setAttribute(this.name, this.value);
+        });
+
+        if (!isTextarea) {
+            replacement.setAttribute('type', settings.type);
+
+            if (settings.step) {
+                replacement.setAttribute('step', settings.step);
+            }
+        }
+
+        replacement.value = currentValue;
+        replacement._metaPreservedValue = currentValue;
+        $input.replaceWith(replacement);
+    }
+
+    function updateMetaDefaultInput(dataType)
+    {
+        var $container = $('#meta-default-input');
+
+        if ($container.length) {
+            updateMetaValueInput($container.find('input, textarea')[0], dataType);
+        }
+    }
+
+    function updateMetaValueInputs(dataType)
+    {
+        updateMetaDefaultInput(dataType);
+
+        $optionRows.find('[name^="options[value]"]').each(function ()
+        {
+            updateMetaValueInput(this, dataType);
+        });
+    }
+
+    function updateOptionQueryMode()
+    {
+        var $queryToggle = $('#option_query_present');
+        var useQuery = $queryToggle.prop('checked');
+        var $querySet = $('.edit-meta-option-query');
+        var $optionTable = $optionSet.find('.txp-list');
+
+        $queryToggle.prop('disabled', false);
+        $querySet.toggle(useQuery).find(':input').prop('disabled', !useQuery);
+        $optionTable.toggle(!useQuery);
+        $optionRows.find(':input, button').prop('disabled', useQuery);
+    }
+
+    $('#option_query_present').change(updateOptionQueryMode);
+
     $('#render').change(function (e)
     {
         var meVal = $(this).val();
@@ -2555,24 +2778,36 @@ textpattern.Route.add('meta', function ()
 
         // Don't want Textfilter information to be submitted if there
         // are no filters available for the selected type.
-        if ($.inArray(meVal, textfilter_map) > -1) {
+        if ($.inArray($('#data_type').val(), ['varchar', 'text']) > -1 && $.inArray(meVal, textfilter_map) > -1) {
             edTxf.show().find('select').removeAttr('disabled');
         } else {
             edTxf.hide().find('select').prop('disabled', 'true');
         }
 
         if ($.inArray(meVal, option_map) > -1) {
-            $('.edit-meta-options').show();
+            $optionSet.show();
+            updateOptionQueryMode();
         } else {
-            $('.edit-meta-options').hide();
+            $optionSet.hide().find(':input').prop('disabled', true);
         }
 
-        if ($.inArray(meVal, delimiter_map) > -1) {
+        if ($('#data_type').val() !== 'virtual' && $.inArray(meVal, delimiter_map) > -1) {
             $('.edit-meta-delimiter').show();
         } else {
             $('.edit-meta-delimiter').hide();
         }
-    }).change();
+    });
+
+    $('#data_type').change(function (e)
+    {
+        updateRenderers($(this).val());
+        $('#render').change();
+        updateMetaValueInputs($(this).val());
+    });
+
+    updateRenderers($('#data_type').val());
+    $('#render').change();
+    updateMetaValueInputs($('#data_type').val());
 
     $('#labelStr').change(function (e)
     {
@@ -2581,6 +2816,31 @@ textpattern.Route.add('meta', function ()
         }
     });
 
+});
+
+// Entities panel.
+textpattern.Route.add('entity.entity_edit', function () {
+    var metaCheckboxes = document.querySelectorAll('div.txp-form-field.edit-meta-fieldset input[type="checkbox"]');
+
+    for (var i = 0; i < metaCheckboxes.length; i++) {
+        metaCheckboxes[i].addEventListener('change', function () {
+            if (this.checked) {
+                var otherId;
+
+                if (this.id.indexOf('meta-') === 0) {
+                    otherId = 'meta1-' + this.id.substring(5);
+                } else {
+                    otherId = 'meta-' + this.id.substring(6);
+                }
+
+                var otherCheckbox = document.getElementById(otherId);
+
+                if (otherCheckbox) {
+                    otherCheckbox.checked = false;
+                }
+            }
+        });
+    }
 });
 
 // Diagnostics panel.
@@ -2823,7 +3083,7 @@ textpattern.Route.add('', function () {
         if (e.shiftKey && e.key == ' ') { //Shift+Space pressed
             e.preventDefault();
             if (document.execCommand) {
-                document.execCommand("insertText", false, '\t');
+                document.execCommand('insertText', false, '\t');
             } else {
                 const textarea = e.target;
                 textarea.setRangeText('\t', textarea.selectionStart, textarea.selectionStart, 'end');
@@ -2831,7 +3091,7 @@ textpattern.Route.add('', function () {
         }
     }).on('input', '[maxlength]', function() {
         if (!$(this).tooltip('instance')) {
-            $(this).tooltip({items: '[maxLength]', position: { my: "right-6.25% bottom+25%", at: "right top" }});
+            $(this).tooltip({items: '[maxLength]', position: { my: 'right-6.25% bottom+25%', at: 'right top' }});
         }
 
         if (this.value.length >= 0.8*this.maxLength) {
@@ -2867,7 +3127,7 @@ textpattern.Route.add('', function () {
         let off = on.siblings().not('.toggle-option');
 
         if (block.length) {
-            if (off.prop("checked")) {
+            if (off.prop('checked')) {
                 block.hide();
             } else {
                 block.show();
