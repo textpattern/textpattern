@@ -1254,6 +1254,15 @@ if (!defined('IMAGETYPE_SVG')) {
 }
 
 /**
+  * Unicode non-character string reserved for internal use
+  *
+  * @since   5.0.0
+  */
+if (!defined('TXP_SUPER_GLUE')) {
+    define('TXP_SUPER_GLUE', '﷐﷐');
+}
+
+/**
  * A tab character.
  *
  * @var string

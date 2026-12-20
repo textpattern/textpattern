@@ -651,12 +651,12 @@ function meta_edit($message = '')
                 'textfilter',
                 pref_text('textfilter', $textfilter, 'textfilter'),
                 'textfilter', '', array('class' => 'txp-form-field edit-meta-textfilter')
-            ).
+            )./*
             inputLabel(
                 'delimiter',
                 fInput('text', 'delimiter', txpspecialchars($delimiter), '', '', '', INPUT_SMALL, '', 'delimiter'),
                 'delimiter', '', array('class' => 'txp-form-field edit-meta-delimiter')
-            ).
+            ).*/
             $optionsInput.
             inputLabel(
                 'help',

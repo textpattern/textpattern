@@ -166,6 +166,7 @@ Txp::get('\Textpattern\Tag\Registry')
     ->register('hide')
     ->register('php')
     ->register('txp_header', 'header')
+    ->register('custom_field', 'field')
     ->register('custom_field')
     ->register('custom_field', 'if_custom_field', true)
     ->register('site_url')
@@ -2801,31 +2802,13 @@ function custom_field($atts = array(), $thing = null, $if = false)
     // @todo: Sections require table changes (needs an id column) before they can be used.
     // Note: type is purposely NOT validated so that plugins can offer their own contexts.
     if ($auto_detect && $type === null) {
-        $context_list = ($auto_detect !== true) ? do_list_unique($auto_detect) : array('author', 'category', 'link', 'file', 'image', 'article');
-        foreach ($context_list as $ctxt) {
-            switch ($ctxt) {
-                case 'author':
-                    $type = $thisauthor ? 'author' : null;
-                    break;
-                case 'category':
-                    $type = $thiscategory ? 'category' : null;
-                    break;
-                case 'link':
-                    $type = $thislink ? 'link' : null;
-                    break;
-                case 'file':
-                    $type = $thisfile ? 'file' : null;
-                    break;
-                case 'image':
-                    $type = $thisimage ? 'image' : null;
-                    break;
-                case 'article':
-                    $type = $thisarticle ? 'article' : null;
-                    break;
-            }
+        $context_list = ($auto_detect !== true) ?
+            do_list_unique($auto_detect) :
+            array('author', 'category', 'link', 'file', 'image', 'article');
 
+        foreach ($context_list as $ctxt) {
             // Only one context must match.
-            if ($type) {
+            if ($type = ${"this$ctxt"} ? $ctxt : null) {
                 break;
             }
         }
@@ -2843,7 +2826,6 @@ function custom_field($atts = array(), $thing = null, $if = false)
     $context = 'this'.(string)$type;
     $name = strtolower((string)$name);
     $no = isset($customFields[$type]['by_name'][$name]) ? $customFields[$type]['by_name'][$name] : null;
-    $dlm = $no === null ? null : $customFields[$type]['by_delimiter'][$no];
 
     if ($title) {
         $lang = get_pref(TXPINTERFACE === 'admin' ? 'language_ui' : 'language', TEXTPATTERN_DEFAULT_LANG);
@@ -2918,6 +2900,7 @@ function custom_field($atts = array(), $thing = null, $if = false)
     
     // TODO: optimize for scalar cf.
     isset($thing) or $thing = '<txp:yield item />';
+    $dlm = $no === null ? null : TXP_SUPER_GLUE;//$customFields[$type]['by_delimiter'][$no];
     $list = do_list(${$context}[$name], $dlm);
     $out = array();
 
@@ -2937,7 +2920,7 @@ function custom_field($atts = array(), $thing = null, $if = false)
         $out = array_map('txpspecialchars', $list);
     }
 
-    $thing = is_array($out) ? doWrap($out, null, compact('escape')) : ($out ? $out : parse($thing, false));
+    $thing = is_array($out) ? doWrap($out, null, compact('escape')) : ($out ?: parse($thing, false));
 
     return $thing;
 }

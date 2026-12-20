@@ -4750,11 +4750,11 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
                     if (!empty($custom['by_aggregate'][$k]) && isset($aggregate[$custom['by_aggregate'][$k]])) {
                         $column = $aggregate[$custom['by_aggregate'][$k]];
                     } else {
-                        $dlm = doSlash($dlm);
+                        $dlm = TXP_SUPER_GLUE;//doSlash($dlm);
                         $column = "GROUP_CONCAT(value SEPARATOR '$dlm')";
                     }
 
-                    $columns[$k] = "(SELECT $column FROM `$tableName` WHERE meta_id = '$no' AND content_id = $idColumn AND table_id = $table_id GROUP BY content_id)";
+                    $columns[$k] = "(SELECT $column FROM `$tableName` WHERE meta_id = '$no' AND content_id = $idColumn AND table_id = $table_id)";
                 }
 
                 if (isset($val)) {
