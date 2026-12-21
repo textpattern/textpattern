@@ -4959,24 +4959,8 @@ function txp_die($msg, $status = '503', $url = '')
     $out = false;
     $skin = empty($pretext['skin']) ? null : $pretext['skin'];
 
-    if ($connected && @TXPINTERFACE == 'public') {
+    if ($skin && $connected && txpinterface == 'public' && is_callable('parse')) {
         $out = fetch_page("error_{$code}", $skin) or $out = fetch_page('error_default', $skin);
-    }
-
-    if ($out === false) {
-        $out = <<<eod
-<!DOCTYPE html>
-<html lang="en">
-<head>
-   <meta charset="utf-8">
-   <meta name="robots" content="noindex">
-   <title>Textpattern Error: <txp:error_status /></title>
-</head>
-<body>
-    <p><txp:error_message /></p>
-</body>
-</html>
-eod;
     }
 
     header("Content-Type: text/html; charset=utf-8");
@@ -4984,21 +4968,29 @@ eod;
         '' :
         $trace->summary().($production_status === 'debug' ? $trace->result() : '');
 
-    if (is_callable('parse')) {
+    if ($out !== false) {
         $txp_error_message = $msg;
         $txp_error_status = $status;
         $txp_error_code = $code;
         set_error_handler("tagErrorHandler");
-        die(parse($out).$debug);
+        $out = parse($out);
     } else {
-        $out = preg_replace(
-            array('@<txp:error_status[^>]*/>@', '@<txp:error_message[^>]*/>@'),
-            array($status, $msg),
-            $out
-        );
-
-        die($out.$debug);
+        $out = <<<eod
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="utf-8">
+   <meta name="robots" content="noindex">
+   <title>Textpattern Error: $status</title>
+</head>
+<body>
+    <p>$msg</p>
+</body>
+</html>
+eod;
     }
+
+    die($out.$debug);
 }
 
 /**

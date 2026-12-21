@@ -15,7 +15,8 @@ Table of Contents
   release:
     https://textpattern.com/system-requirements
 * Ensure the database user permissions meet the system requirements.
-* Verify the existence of a known-good Textpattern database and file backup.
+* Verify the existence of a known-good database and file backup, including any
+  additional uploaded content.
 * Note any site-specific custom files and/or directories in /textpattern/.
 * Refer to the release notes in HISTORY.txt, including changes made since the
   Textpattern version of the site to be upgraded. Pay attention to changes that
@@ -37,7 +38,7 @@ Table of Contents
     /path/to/your/site/textpattern/index.php at line xx
     Undefined variable: gmtoffset in
     /path/to/your/site/textpattern/update/_to_4.2.0.php at line xx
-  The messages will not appear after subsequent navigation in the admin-side.
+  The messages will disappear after subsequent navigation in the admin-side.
 * Upgrades from <4.7.0 may present an 'Unknown section' message on the
   front-side after upgraded files have been transferred and before the first
   admin-side log in. The message will disappear following the first log in
@@ -62,7 +63,7 @@ Table of Contents
 * Ensure the following directories exist on the site and are writable:
     /textpattern/plugins/
     /themes/
-* Set file and directory permissions according to your site.
+* Set file and directory permissions according to your web server and site.
 * For Apache web server and derivatives, it is highly recommended that
   /textpattern/plugins/.htaccess-dist is renamed to .htaccess so plugin
   code cannot be executed directly from the browser.
@@ -81,9 +82,9 @@ Table of Contents
 * Website:       https://textpattern.com/
 * Support forum: https://forum.textpattern.com
 * Documentation: https://docs.textpattern.com
+* Development:   https://textpattern.com/github
 * Social:        https://textpattern.com/mastodon
                  https://textpattern.com/x
-* Development:   https://textpattern.com/github
 * Contributing:  https://docs.textpattern.com/development/contributing
 * Sponsor:       https://github.com/sponsors/textpattern
                  https://opencollective.com/textpattern-collective
