@@ -170,7 +170,7 @@ class Field
 
         if ($idName) {
             $this->loadField($idName)
-                ->loadOptions()
+//                ->loadOptions()
                 ->loadTitles();
 
             if (is_int($idName)) {

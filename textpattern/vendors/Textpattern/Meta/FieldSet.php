@@ -228,7 +228,8 @@ class FieldSet implements \IteratorAggregate
             $cf_name = $def->get('name');
             $cf_delimiter = $def->get('delimiter');
             $custom_x = "custom_{$id}";
-            $raw = array();
+            $raw = $out[$cf_name] = array();
+            isset($cfq[$cf_type][$id]) or $cfq[$cf_type][$id] = array();
 
             if (isset($varray[$custom_x])) {
                 if (is_array($varray[$custom_x])) {
@@ -239,7 +240,7 @@ class FieldSet implements \IteratorAggregate
                     $raw[] = $varray[$custom_x];
                 }
             } else {
-                $raw[] = '';
+                $raw[] = false;
             }
 
             $filter = $def->hasTextfilter() ? $def->get('textfilter') : null;
@@ -252,8 +253,11 @@ class FieldSet implements \IteratorAggregate
                 );
 
                 $out[$cf_name][] = $cooked;
-                $cfq[$cf_type][$id][] = "value = '" . doSlash($cooked) . "'" .
-                    ($filter === null ? "" : ", value_raw = '" . doSlash($rawVal) . "'");
+
+                if ($rawVal !== false) {
+                    $cfq[$cf_type][$id][] = "value = '" . doSlash($cooked) . "'" .
+                        ($filter === null ? "" : ", value_raw = '" . doSlash($rawVal) . "'");
+                }
             }
 
             $out[$cf_name] = implode((string)$cf_delimiter, $out[$cf_name]);

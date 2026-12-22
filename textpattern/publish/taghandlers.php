@@ -2781,7 +2781,7 @@ function txp_header($atts)
 function custom_field($atts = array(), $thing = null, $if = false)
 {
     global $thisarticle, $thisimage, $thisfile, $thislink, $thiscategory, $thisauthor, $txp_item;
-    static $customFields = array(), $customTypes = array(),$delimited = null;
+    static $customFields = array(), $customTypes = array(), $delimited = null;
 
     extract(lAtts(array(
         'auto_detect' => true,
@@ -2789,6 +2789,7 @@ function custom_field($atts = array(), $thing = null, $if = false)
         'name'        => '',
         'title'       => 0,
         'type'        => null,
+        'default'     => null,
     ) + ($if ? array(
         'value'     => null,
         'match'     => '',
@@ -2852,14 +2853,11 @@ function custom_field($atts = array(), $thing = null, $if = false)
             $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
             $storageType = isset($dataTypes[$dataType]) ? $dataTypes[$dataType]['type'] : $dataType;
             $tableName = 'txp_meta_value_' . $storageType;
-            $tables = Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap($type);
+            $tables = \Txp::get('\Textpattern\Meta\ContentType')->getTableColumnMap($type);
             $table_id = isset($tables['id']) ? $tables['id'] : 0;
             $table = isset($tables['table']) ? $tables['table'] : false;
             $virtual = $dataType === 'virtual' || $customFields[$type]['by_callback'][$no] === 'virtual';
-            $where = $virtual ?
-                "meta_id = $no AND content_id = -1 LIMIT 1" :
-                "meta_id = $no AND (table_id = $table_id AND content_id = $id) ORDER BY value_id";
-//                "meta_id = $no AND (table_id = $table_id AND content_id = $id OR content_id = -1) ORDER BY content_id DESC LIMIT 1";
+
             if (array_key_exists('txp_entity', ${$context})) {
                 $typeId = (int) ${$context}['txp_entity'];
             } else {
@@ -2870,12 +2868,12 @@ function custom_field($atts = array(), $thing = null, $if = false)
                 ${$context}[$name] = null;
             } elseif ($virtual) {
                 $field = $type === 'article' ? 'ID' : 'id';
-                $query = preg_replace('/\{\s*(\w+)\s*\}/' , PFX.'\1 AS _\1', safe_field('value', $tableName, $where));
+                $query = getVirtualQuery($no, $tableName);
                 ${$context}[$name] = getThing('SELECT ('.$query.') AS `'.$name.'` FROM '.safe_pfx_j($table)." WHERE $field = $id");
             } else {
                 ${$context}[$name] = in_array($customFields[$type]['by_callback'][$no], $delimited) ?
-                    safe_column_num('value', $tableName, $where) :
-                    getThing('SELECT value FROM '.PFX.$tableName." WHERE $where");
+                    safe_column_num('value', $tableName, "meta_id = $no AND (table_id = $table_id AND content_id = $id) ORDER BY value_id") :
+                    getThing('SELECT value FROM '.PFX.$tableName." WHERE meta_id = $no AND (table_id = $table_id AND content_id = $id) LIMIT 1");
             }
         } else {
             ${$context}[$name] = null;
@@ -2894,33 +2892,45 @@ function custom_field($atts = array(), $thing = null, $if = false)
         return $cond && $form ?
             parse_form($form) :
             (isset($thing) ? parse($thing, !empty($cond)) : !empty($cond));
-    } elseif (empty(${$context}[$name])) {
-        return '';
     }
-    
-    // TODO: optimize for scalar cf.
-    isset($thing) or $thing = '<txp:yield item />';
-    $dlm = $no === null ? null : TXP_SUPER_GLUE;//$customFields[$type]['by_delimiter'][$no];
-    $list = do_list(${$context}[$name], $dlm);
-    $out = array();
 
-    if (isset($escape)) {
-        $old_item = $txp_item;
-        $txp_item['total'] = count($list);
+    if (${$context}[$name] === null || ${$context}[$name] === false || ${$context}[$name] === array()) {
+        if ($no && $default === true) {
+            global $txp_atts;
+            unset($txp_atts['default']);
 
-        foreach ($list as $i => $value) {
-            $txp_item[true] = $value;
-            $txp_item['count'] = $i + 1;
-            $out[] = $form ? parse_form($form) : parse($thing);
+            return \Txp::get('\Textpattern\Meta\Field', (int)$no)->get('default');
         }
 
-        $txp_item = $old_item;
+        return isset($thing) ? parse($thing, false) : '';
+    }
+
+    $dlm = $no === null ? null : TXP_SUPER_GLUE;//$customFields[$type]['by_delimiter'][$no];
+    $list = do_list(${$context}[$name], $dlm);
+
+    if (isset($escape)) {
+        if ($form || isset($thing)) {
+            $out = array();
+            $old_item = $txp_item;
+            $txp_item['total'] = count($list);
+
+            foreach ($list as $i => $value) {
+                $txp_item[true] = $value;
+                $txp_item['count'] = $i + 1;
+                $out[] = $form ? parse_form($form) : parse($thing);
+            }
+
+            $txp_item = $old_item;
+        } else {
+            $out = $list;
+        }
+
         $out = txp_sandbox(array('field' => $name) + $atts, $out, true);
     } else {
         $out = array_map('txpspecialchars', $list);
     }
 
-    $thing = is_array($out) ? doWrap($out, null, compact('escape')) : ($out ?: parse($thing, false));
+    $thing = is_array($out) ? doWrap($out, null, compact('escape')) : $out;
 
     return $thing;
 }

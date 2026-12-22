@@ -4695,42 +4695,40 @@ function buildWhereSql($val, $field = 'value')
 
 function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = array())
 {
-    static $delimited = null, $virtuals = array(), $aggregate = array(
+    static $delimited = null, $dataTypes = array(), $aggregate = array(
         'avg' => 'AVG(value)',
         'sum' => 'SUM(value)',
         'max' => 'MAX(value)',
         'min' => 'MIN(value)',
     );
 
-    if ($delimited === null) {
-        $dataTypeMap = \Txp::get('\Textpattern\Meta\DataType')->getRenderers();
-
-        foreach ($dataTypeMap as $k => $def) {
-            if (!empty($def['delimited'])) {
-                $delimited[] = $k;
-            }
-        }
-    }
-
-    $flat = !is_array($custom);
-
-    if ($flat) {
+    if ($flat = !is_array($custom)) {
         $custom = getCustomFields($custom, null, null);
     }
 
     $pairs = (array)$pairs;
     $pairs += array_fill_keys(getCustomFields(), null);
-
     $columns = $where = array();
 
     if ($pairs && isset($custom['by_name'])) {
+        if ($delimited === null) {
+            $delimited = array();
+            $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
+            $dataTypeMap = \Txp::get('\Textpattern\Meta\DataType')->getRenderers();
+
+            foreach ($dataTypeMap as $k => $def) {
+                if (!empty($def['delimited'])) {
+                    $delimited[] = $k;
+                }
+            }
+        }
+
         foreach ($pairs as $k => $val) {
             if (isset($custom['by_name'][$k])) {
                 $no = $custom['by_name'][$k];
                 $unique = !in_array($custom['by_callback'][$no], $delimited);
                 $dlm = $custom['by_delimiter'][$no];
                 $dataType = $custom['by_type'][$no];
-                $dataTypes = \Txp::get('\Textpattern\Meta\DataType')->getDataTypes();
                 $storageType = isset($dataTypes[$dataType]) ? $dataTypes[$dataType]['type'] : $dataType;
                 $tableName = PFX.'txp_meta_value_' . $storageType;
                 $idColumn = $custom['by_column'][$no];
@@ -4738,11 +4736,7 @@ function buildCustomSql($custom, $pairs = null, $exclude = array(), $modes = arr
                 $virtual = $dataType === 'virtual' || $custom['by_callback'][$no] === 'virtual';
 
                 if ($virtual) {
-                    if (!isset($virtuals[$no])) {
-                        $virtuals[$no] = getThing("SELECT value FROM `$tableName` WHERE table_id = 0 AND meta_id = '$no' AND content_id = -1 LIMIT 1");
-                    }
-
-                    $query = preg_replace('/\{\s*(\w+)\s*\}/' , PFX.'\1 AS _\1', $virtuals[$no] ?: '0');
+                    $query = getVirtualQuery($no, 'txp_meta_value_' . $storageType);
                     $columns[$k] = '('.$query.')';
                 } elseif ($unique) {
                     $columns[$k] = "(SELECT value FROM `$tableName` WHERE meta_id = '$no' AND content_id = $idColumn AND table_id = $table_id LIMIT 1)";
@@ -4872,6 +4866,18 @@ function buildTimeSql($month, $time, $field = 'Posted')
     }
 
     return $timeq;
+}
+
+function getVirtualQuery(int $no, string $table = 'txp_meta_value_varchar') {
+    static $virtuals = array();
+    $no = (int)$no;
+
+    if ($no && !isset($virtuals[$no])) {
+        $value = safe_field('value', $table, "table_id = 0 AND meta_id = $no AND content_id = -1 LIMIT 1");
+        $virtuals[$no] = preg_replace('/\{\s*(\w+)\s*\}/' , PFX.'\1 AS _\1', $value ?: '0');
+    }
+
+    return $no ? $virtuals[$no] : '0';
 }
 
 /**
