@@ -2781,7 +2781,7 @@ function txp_header($atts)
 function custom_field($atts = array(), $thing = null, $if = false)
 {
     global $thisarticle, $thisimage, $thisfile, $thislink, $thiscategory, $thisauthor, $txp_item;
-    static $customFields = array(), $customTypes = array(), $delimited = null;
+    static $customFields = array(), $defaults = array(), $customTypes = array(), $delimited = null;
 
     extract(lAtts(array(
         'auto_detect' => true,
@@ -2845,8 +2845,7 @@ function custom_field($atts = array(), $thing = null, $if = false)
         } elseif ($id = ${$context}[$type === 'article' ? 'thisid' : 'id'] ?? false) {
             if ($delimited === null) {
                 $delimited = \Txp::get('\Textpattern\Meta\DataType')->getBy('delimited');
-                $customTypes = array_map('do_list', safe_column(array('type_id', 'GROUP_CONCAT(meta_id)'), 'txp_meta_fieldsets', "1 GROUP BY type_id"));
-                //Txp::get('\Textpattern\Meta\ContentType')->getItem('fields', array(), 'id');
+//                $customTypes = array_map('do_list', safe_column(array('type_id', 'GROUP_CONCAT(meta_id)'), 'txp_meta_fieldsets', "1 GROUP BY type_id"));
             }
             // TODO: replace with a type-specific function.
             $dataType = $customFields[$type]['by_type'][$no];
@@ -2857,14 +2856,14 @@ function custom_field($atts = array(), $thing = null, $if = false)
             $table_id = isset($tables['id']) ? $tables['id'] : 0;
             $table = isset($tables['table']) ? $tables['table'] : false;
             $virtual = $dataType === 'virtual' || $customFields[$type]['by_callback'][$no] === 'virtual';
-
+/*
             if (array_key_exists('txp_entity', ${$context})) {
                 $typeId = (int) ${$context}['txp_entity'];
             } else {
                 ${$context}['txp_entity'] = $typeId = (int) Txp::get('\Textpattern\Meta\ContentType')->getItemEntity($id, $table_id);
             }
-
-            if (!$table || !isset($customTypes[$typeId]) || !in_array($no, $customTypes[$typeId])) {
+*/
+            if (!$table/* || !isset($customTypes[$typeId]) || !in_array($no, $customTypes[$typeId])*/) {
                 ${$context}[$name] = null;
             } elseif ($virtual) {
                 $field = $type === 'article' ? 'ID' : 'id';
@@ -2899,7 +2898,9 @@ function custom_field($atts = array(), $thing = null, $if = false)
             global $txp_atts;
             unset($txp_atts['default']);
 
-            return \Txp::get('\Textpattern\Meta\Field', (int)$no)->get('default');
+            return array_key_exists($no, $defaults) ?
+                $defaults[$no] :
+                $defaults[$no] = \Txp::get('\Textpattern\Meta\Field', (int)$no)->get('default');
         }
 
         return isset($thing) ? parse($thing, false) : '';

@@ -33,7 +33,7 @@
 
 namespace Textpattern\Meta;
 
-class DataType implements \IteratorAggregate
+class DataType implements \IteratorAggregate, \Textpattern\Container\ReusableInterface
 {
     /**
      * Data type identifiers and their SQL storage types and column sizes.
