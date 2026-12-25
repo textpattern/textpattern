@@ -24,7 +24,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "phplint": "2.0.5",
     "rimraf": "6.1.6",
     "uglify-js": "3.19.3"
