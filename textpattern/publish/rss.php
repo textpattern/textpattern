@@ -40,6 +40,7 @@
 function rss()
 {
     global $prefs, $txp_sections;
+    include_once('taghandlers.php');
     set_error_handler('feedErrorHandler');
     ob_clean();
     extract($prefs);
@@ -144,16 +145,16 @@ function rss()
                 $permlink = permlinkurl($thisarticle);
                 $thisauthor = get_author_name($authorid);
                 $Title = escape_title(preg_replace("/&(?![#a-z0-9]+;)/i", "&amp;", html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8'))) . $count;
-                $summary = trim(parse($excerpt));
+                $summary = trim(excerpt());/*parse($excerpt)*/
                 $content = '';
 
                 if ($syndicate_body_or_excerpt) {
                     // Short feed: use body as summary if there's no excerpt.
                     if ($summary === '') {
-                        $summary = trim(parse($body));
+                        $summary = trim(body());/*parse($body)*/
                     }
                 } else {
-                    $content = trim(parse($body));
+                    $content = trim(body());/*parse($body)*/
                 }
 
                 $item =

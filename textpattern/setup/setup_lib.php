@@ -49,17 +49,6 @@ function setup_db($cfg = array())
     $s = md5(uniqid(rand(), true));
     $permlink_mode = 'messy';
 
-    $context = stream_context_create(array(
-        'http' => array(
-            'user_agent' => 'Textpattern CMS clean URL test',
-        ),
-    ));
-    $pretext_data = @file("{$siteurl}/{$s}/?txpcleantest=1", 0, $context);
-
-    if (!empty($pretext_data[0]) && trim($pretext_data[0]) == md5("/{$s}/?txpcleantest=1")) {
-        $permlink_mode = 'section_title';
-    }
-
     // Variable set.
     if (!defined('hu')) {
         define('hu', $siteurl . '/');
@@ -115,6 +104,17 @@ function setup_db($cfg = array())
         }
 
         msg(gTxt('tables_exist', array('{dbname}' => (!empty($txpcfg['db']) ? $txpcfg['db'] : ''))), MSG_ERROR, true);
+    }
+
+    $context = stream_context_create(array(
+        'http' => array(
+            'user_agent' => 'Textpattern CMS clean URL test',
+        ),
+    ));
+    $pretext_data = @file("{$siteurl}/{$s}/?txpcleantest=1", 0, $context);
+
+    if (!empty($pretext_data[0]) && trim($pretext_data[0]) == md5("/{$s}/?txpcleantest=1")) {
+        $permlink_mode = 'section_title';
     }
 
     $setup = new \Textpattern\DB\Core();
