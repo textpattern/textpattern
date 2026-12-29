@@ -80,6 +80,7 @@ define("r_relself", ' rel="self"');
 function atom()
 {
     global $prefs, $txp_sections;
+    include_once('taghandlers.php');
     set_error_handler('feedErrorHandler');
     ob_clean();
     extract($prefs);
@@ -212,16 +213,16 @@ function atom()
                 $e['category1'] = (trim($category1) ? '<category term="' . htmlspecialchars($category1) . '" />' : '');
                 $e['category2'] = (trim($category2) ? '<category term="' . htmlspecialchars($category2) . '" />' : '');
 
-                $summary = trim(replace_relative_urls(parse($excerpt), $permlink));
+                $summary = trim(replace_relative_urls(excerpt(), $permlink));/*parse($excerpt)*/
                 $content = '';
 
                 if ($syndicate_body_or_excerpt) {
                     // Short feed: use body as summary if there's no excerpt.
                     if ($summary === '') {
-                        $summary = trim(replace_relative_urls(parse($body), $permlink));
+                        $summary = trim(replace_relative_urls(body(), $permlink));/*parse($body)*/
                     }
                 } else {
-                    $content = trim(replace_relative_urls(parse($body), $permlink));
+                    $content = trim(replace_relative_urls(body(), $permlink));/*parse($body)*/
                 }
 
                 if ($content !== '') {
