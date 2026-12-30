@@ -216,7 +216,7 @@ class FieldSet implements \IteratorAggregate
                 $table = $tableData['table'];
                 $column = $tableData['column'];
                 $idx = str_replace($table.'.', '', $column);
-                $content_id = isset($varray[$idx]) ? intval($varray[$idx]) : 0;
+                $content_id = isset($varray[$idx]) ? doSlash($varray[$idx]) : false;
             }
         }
 
@@ -271,7 +271,7 @@ class FieldSet implements \IteratorAggregate
                 if ($showonly && !empty($content_id)) {
                     $query = implode('', $def->loadContent()->getContent());
                     $query = preg_replace('/\{\s*(\w+)\s*\}/' , PFX.'\1 AS _\1', $query);
-                    $out[$cf_name] = $query ? getThing('SELECT ('.$query.') FROM '.safe_pfx_j($table)." WHERE $column = $content_id") : $query;
+                    $out[$cf_name] = $query ? getThing('SELECT ('.$query.') FROM '.safe_pfx_j($table)." WHERE $column = '$content_id'") : $query;
                 }
             }
         }
