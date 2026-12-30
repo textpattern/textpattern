@@ -216,7 +216,7 @@ class FieldSet implements \IteratorAggregate
                 $table = $tableData['table'];
                 $column = $tableData['column'];
                 $idx = str_replace($table.'.', '', $column);
-                $content_id = isset($varray[$idx]) ? $varray[$idx] : false;
+                $content_id = isset($varray[$idx]) ? intval($varray[$idx]) : 0;
             }
         }
 
