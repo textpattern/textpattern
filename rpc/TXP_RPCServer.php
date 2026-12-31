@@ -921,10 +921,14 @@ EOD;
             return new IXR_Error(100, gTxt('bad_login'));
         }
 
+        if (!has_privs('image.edit')) {
+            return new IXR_Error(100, gTxt('auth_required'));
+        }
+
         // Temp File Upload.
         $safeFile = sanitizeForFile($file['name']);
         $tempImageFolder = get_pref('tempdir');
-        file_put_contents($tempImageFolder . $safeFile, $file['bits']);
+        file_put_contents($tempImageFolder . DS . $safeFile, $file['bits']);
 
         // Convert the file to the standard Textpattern input struct.
         $newfile = array(
@@ -1097,7 +1101,7 @@ EOD;
         $cat1 = isset($cat['title']) ? $cat['title'] : '';
         $cat = $txp->getCategory($rs['Category2']);
         $cat2 = isset($cat['title']) ? $cat['title'] : '';
-        
+
         switch ($rs['Status']) {
             case 1:
                 $status = 'draft'; // draft

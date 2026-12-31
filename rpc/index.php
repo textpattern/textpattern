@@ -56,10 +56,7 @@ $loader->register();
 
 
 if ($connected && numRows(safe_query("show tables like '" . PFX . "textpattern'"))) {
-    // TODO: where is dbversion used?
-    $dbversion = safe_field('val', 'txp_prefs', "name = 'version'");
-
-    // Hold it globally, instead of do several calls to the function.
+    // Hold prefs globally, instead of doing ad-hoc calls.
     $prefs = get_prefs();
     extract($prefs);
 
