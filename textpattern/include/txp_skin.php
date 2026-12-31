@@ -5,7 +5,7 @@
  * https://textpattern.com/
  *
  * Copyright (C) 2005 Dean Allen
- * Copyright (C) 2026 The Textpattern Development Team
+ * Copyright (C) 2027 The Textpattern Development Team
  *
  * This file is part of Textpattern.
  *
