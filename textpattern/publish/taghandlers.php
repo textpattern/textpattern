@@ -2329,6 +2329,10 @@ function meta_description($atts)
     $content = getMetaDescription($type);
 
     if ($content) {
+        if ($type === 'article') {
+            $content = txp_sandbox(array('id' => null, 'field' => 'description') + $atts);
+        }
+
         $content = ($escape === true) ? txpspecialchars($content) : txp_escape($escape, $content);
 
         if ($format === 'meta') {

@@ -5979,7 +5979,7 @@ function getlocale($lang)
  * @param string $type Flavour of meta content to fetch (section, category, article)
  */
 
-function getMetaDescription($type = null)
+function getMetaDescription(&$type)
 {
     global $thisarticle, $thiscategory, $thissection, $c, $s, $context, $txp_sections;
 
@@ -5988,14 +5988,19 @@ function getMetaDescription($type = null)
     if ($type === null) {
         if ($thiscategory) {
             $content = $thiscategory['description'];
+            $type = 'category';
         } elseif ($thissection) {
             $content = $thissection['description'];
+            $type = 'section';
         } elseif ($thisarticle) {
             $content = $thisarticle['description'];
+            $type = 'article';
         } elseif ($c) {
             $content = safe_field("description", 'txp_category', "name = '".doSlash($c)."' AND type = '".doSlash($context)."'");
+            $type = 'category';
         } elseif ($s) {
             $content = isset($txp_sections[$s]) ? $txp_sections[$s]['description'] : '';
+            $type = 'section';
         }
     } else {
         if (strpos($type, 'category') === 0) {
